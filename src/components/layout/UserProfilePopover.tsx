@@ -1,0 +1,432 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, KeyRound, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { EXIT_TRANSITION, FAST_TRANSITION, PAPER_TRANSITION, TAB_SPRING } from "@/lib/motion";
+import { authClient, signOut } from "@/server/auth/client";
+
+type ProfileDetails = {
+  id: string;
+  name: string;
+  email: string;
+  role: "STUDENT" | "TEACHER" | "ADMIN";
+  emailVerified: boolean;
+  createdAt: string;
+  hasPassword: boolean;
+  stats: Array<{ label: string; value: number }>;
+};
+
+const ROLE_LABELS: Record<"STUDENT" | "TEACHER" | "ADMIN", string> = {
+  STUDENT: "Học sinh",
+  TEACHER: "Giảng viên",
+  ADMIN: "Quản trị viên",
+};
+
+export function UserProfilePopover({
+  name,
+  email,
+  role,
+  emailVerified = false,
+  placement = "bottom-right",
+  triggerClassName = "",
+  children,
+}: {
+  name: string;
+  email: string;
+  role: "STUDENT" | "TEACHER" | "ADMIN";
+  emailVerified?: boolean;
+  placement?: "top-left" | "bottom-right";
+  triggerClassName?: string;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+
+  const [open, setOpen] = React.useState(false);
+  const [tab, setTab] = React.useState<"profile" | "security">("profile");
+  const [details, setDetails] = React.useState<ProfileDetails | null>(null);
+  const [loadingDetails, setLoadingDetails] = React.useState(false);
+
+  const [displayName, setDisplayName] = React.useState(name);
+  const [savingName, setSavingName] = React.useState(false);
+  const [profileMsg, setProfileMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(
+    null
+  );
+
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [savingPw, setSavingPw] = React.useState(false);
+  const [pwMsg, setPwMsg] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  React.useEffect(() => {
+    setDisplayName(name);
+  }, [name]);
+
+  React.useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", onPointerDown);
+    };
+  }, [open]);
+
+  React.useEffect(() => {
+    if (!open || details) return;
+    let active = true;
+    setLoadingDetails(true);
+    fetch("/api/v1/profile")
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active) return;
+        if (data?.profile) {
+          setDetails(data.profile as ProfileDetails);
+          setDisplayName(data.profile.name);
+        }
+      })
+      .catch(() => {
+        // Fallback to server-passed props
+      })
+      .finally(() => {
+        if (active) setLoadingDetails(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, details]);
+
+  const initials = (displayName || name)
+    .split(" ")
+    .filter(Boolean)
+    .slice(-2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+
+  const handleSaveName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setProfileMsg(null);
+    setSavingName(true);
+    try {
+      const res = await fetch("/api/v1/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: displayName.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setProfileMsg({
+          type: "err",
+          text: data?.error?.message || "Không thể cập nhật họ tên.",
+        });
+        return;
+      }
+      setDetails((prev) => (prev ? { ...prev, name: data.profile.name } : prev));
+      setProfileMsg({ type: "ok", text: "Đã lưu tên hiển thị mới." });
+      router.refresh();
+    } catch {
+      setProfileMsg({ type: "err", text: "Lỗi kết nối máy chủ." });
+    } finally {
+      setSavingName(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwMsg(null);
+    if (newPassword.length < 10) {
+      setPwMsg({ type: "err", text: "Mật khẩu mới phải có ít nhất 10 ký tự." });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwMsg({ type: "err", text: "Mật khẩu xác nhận không khớp." });
+      return;
+    }
+
+    setSavingPw(true);
+    try {
+      const res = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: false,
+      });
+      if (res.error) {
+        setPwMsg({
+          type: "err",
+          text: res.error.message || "Mật khẩu hiện tại không đúng.",
+        });
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPwMsg({ type: "ok", text: "Đổi mật khẩu thành công." });
+    } catch {
+      setPwMsg({ type: "err", text: "Không thể đổi mật khẩu lúc này." });
+    } finally {
+      setSavingPw(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    setOpen(false);
+    router.push("/login");
+    router.refresh();
+  };
+
+  const positionClass =
+    placement === "top-left"
+      ? "bottom-full left-0 mb-2.5"
+      : "top-full right-0 mt-2.5";
+
+  const motionOffset = placement === "top-left" ? 6 : -6;
+  const verified = details?.emailVerified ?? emailVerified;
+  const hasPassword = details?.hasPassword ?? true;
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => {
+          setOpen((v) => !v);
+          setProfileMsg(null);
+          setPwMsg(null);
+        }}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        className={triggerClassName}
+      >
+        {children}
+      </button>
+
+      <AnimatePresence>
+        {open ? (
+          <m.div
+            key="profile-popover"
+            role="dialog"
+            aria-label="Hồ sơ người dùng"
+            initial={{ opacity: 0, y: motionOffset, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: motionOffset / 2, scale: 0.985, transition: EXIT_TRANSITION }}
+            transition={PAPER_TRANSITION}
+            className={`fixed inset-x-4 bottom-4 z-50 sm:inset-auto sm:absolute ${positionClass} sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.12)]`}
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#CFC6B6] bg-[#FFFDF9] text-sm font-semibold text-[#0F3D3E]">
+                  {initials || "ND"}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-editorial text-base font-semibold text-[#1A1918]">
+                    {displayName}
+                  </p>
+                  <p className="truncate text-xs text-[#57534E]">{email}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded bg-[#E6F0EF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#0F3D3E]">
+                      {ROLE_LABELS[role]}
+                    </span>
+                    {verified ? (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-[#E8F3EC] px-1.5 py-0.5 text-[10px] font-medium text-[#2D6A4F]">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                        Đã xác thực
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Đóng cửa sổ hồ sơ"
+                className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#1A1918] cursor-pointer"
+              >
+                <X className="h-4 w-4" strokeWidth={1.75} />
+              </button>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex border-b border-[#E4DDD0] px-4">
+              <button
+                type="button"
+                onClick={() => setTab("profile")}
+                className={`relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                  tab === "profile" ? "text-[#0F3D3E]" : "text-[#57534E] hover:text-[#1A1918]"
+                }`}
+              >
+                <UserRound className="h-3.5 w-3.5" />
+                <span>Hồ sơ</span>
+                {tab === "profile" ? (
+                  <m.span
+                    layoutId="profile-popover-tab"
+                    transition={TAB_SPRING}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                  />
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("security")}
+                className={`relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors duration-150 cursor-pointer ${
+                  tab === "security" ? "text-[#0F3D3E]" : "text-[#57534E] hover:text-[#1A1918]"
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span>Bảo mật</span>
+                {tab === "security" ? (
+                  <m.span
+                    layoutId="profile-popover-tab"
+                    transition={TAB_SPRING}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                  />
+                ) : null}
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4">
+              {tab === "profile" ? (
+                <div className="space-y-4">
+                  {loadingDetails ? (
+                    <div className="paper-shimmer h-12 rounded border border-[#E4DDD0]" />
+                  ) : details?.stats?.length ? (
+                    <div
+                      className="grid divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2]"
+                      style={{
+                        gridTemplateColumns: `repeat(${details.stats.length}, minmax(0, 1fr))`,
+                      }}
+                    >
+                      {details.stats.map((st) => (
+                        <div key={st.label} className="px-2.5 py-2 text-center">
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                            {st.label}
+                          </p>
+                          <p className="font-mono-num mt-0.5 text-base font-semibold text-[#1A1918]">
+                            {st.value}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <form onSubmit={handleSaveName} className="space-y-3">
+                    <Input
+                      label="Họ và tên hiển thị"
+                      value={displayName}
+                      onChange={(e) => setDisplayName(e.target.value)}
+                      minLength={2}
+                      maxLength={80}
+                      required
+                    />
+
+                    <AnimatePresence>
+                      {profileMsg ? (
+                        <m.p
+                          initial={{ opacity: 0, y: -3 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0 }}
+                          transition={FAST_TRANSITION}
+                          className={`text-xs font-medium ${
+                            profileMsg.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+                          }`}
+                        >
+                          {profileMsg.text}
+                        </m.p>
+                      ) : null}
+                    </AnimatePresence>
+
+                    <Button type="submit" size="sm" disabled={savingName} className="w-full">
+                      {savingName ? "Đang lưu..." : "Lưu tên hiển thị"}
+                    </Button>
+                  </form>
+                </div>
+              ) : hasPassword ? (
+                <form onSubmit={handleChangePassword} className="space-y-3">
+                  <Input
+                    label="Mật khẩu hiện tại"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Mật khẩu mới"
+                    type="password"
+                    placeholder="Tối thiểu 10 ký tự"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                  />
+                  <Input
+                    label="Xác nhận mật khẩu mới"
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+
+                  <AnimatePresence>
+                    {pwMsg ? (
+                      <m.p
+                        initial={{ opacity: 0, y: -3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={FAST_TRANSITION}
+                        className={`text-xs font-medium ${
+                          pwMsg.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+                        }`}
+                      >
+                        {pwMsg.text}
+                      </m.p>
+                    ) : null}
+                  </AnimatePresence>
+
+                  <Button type="submit" size="sm" disabled={savingPw} className="w-full">
+                    {savingPw ? "Đang cập nhật..." : "Đổi mật khẩu"}
+                  </Button>
+                </form>
+              ) : (
+                <div className="rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs leading-relaxed text-[#57534E]">
+                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-[#0F3D3E]">
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>Tài khoản đăng nhập qua Google</span>
+                  </div>
+                  Tài khoản của bạn được xác thực trực tiếp bằng Google OAuth nên không sử dụng mật khẩu cục bộ trên Grada.
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-between border-t border-[#E4DDD0] bg-[#FAF7F2] px-4 py-2.5">
+              <span className="text-[11px] text-[#8C857B]">Grada Account</span>
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-[#57534E] transition-colors duration-150 hover:bg-[#FDF0EE] hover:text-[#B9382C] cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </m.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}

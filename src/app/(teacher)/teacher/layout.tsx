@@ -33,6 +33,9 @@ export default async function TeacherLayout({
     <div className="flex min-h-screen flex-col bg-[#FAF7F2] lg:flex-row">
       <FixedTeacherSidebar
         teacherName={principal.name}
+        teacherEmail={principal.email}
+        teacherRole={principal.role}
+        emailVerified={principal.emailVerified}
         pendingGradingCount={pendingGradingCount}
       />
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">

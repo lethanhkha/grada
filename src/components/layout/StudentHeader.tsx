@@ -2,13 +2,31 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { ChevronDown, LogOut } from "lucide-react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { UserProfilePopover } from "@/components/layout/UserProfilePopover";
 import { signOut } from "@/server/auth/client";
 
-export function StudentHeader({ studentName }: { studentName: string }) {
+export function StudentHeader({
+  studentName,
+  studentEmail = "",
+  studentRole = "STUDENT",
+  emailVerified = false,
+}: {
+  studentName: string;
+  studentEmail?: string;
+  studentRole?: "STUDENT" | "TEACHER" | "ADMIN";
+  emailVerified?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
+
+  const initials = studentName
+    .split(" ")
+    .filter(Boolean)
+    .slice(-2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
 
   const handleSignOut = async () => {
     await signOut();
@@ -35,16 +53,28 @@ export function StudentHeader({ studentName }: { studentName: string }) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="hidden text-sm font-medium text-[#1A1918] sm:inline">
-            {studentName}
-          </span>
+        <div className="flex items-center gap-2.5">
+          <UserProfilePopover
+            name={studentName}
+            email={studentEmail}
+            role={studentRole}
+            emailVerified={emailVerified}
+            placement="bottom-right"
+            triggerClassName="inline-flex items-center gap-2 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:border-[#CFC6B6] hover:bg-[#F2ECE1]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] cursor-pointer"
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded bg-[#0F3D3E] text-[10px] font-semibold text-[#FFFDF9]">
+              {initials || "HS"}
+            </span>
+            <span className="hidden max-w-[140px] truncate sm:inline">{studentName}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-[#57534E]" />
+          </UserProfilePopover>
+
           <button
             type="button"
             onClick={handleSignOut}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="inline-flex items-center gap-1.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#57534E] transition-[border-color,color,transform] duration-150 active:scale-[0.98] hover:border-[#CFC6B6] hover:text-[#B9382C]"
+            className="inline-flex items-center gap-1.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#57534E] transition-[border-color,color,transform] duration-150 active:scale-[0.98] hover:border-[#CFC6B6] hover:text-[#B9382C] cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">Đăng xuất</span>

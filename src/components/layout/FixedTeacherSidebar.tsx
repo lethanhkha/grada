@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { UserProfilePopover } from "@/components/layout/UserProfilePopover";
 import { EXIT_TRANSITION, SHEET_TRANSITION, TAB_SPRING } from "@/lib/motion";
 import { signOut } from "@/server/auth/client";
 
@@ -28,9 +29,15 @@ const TEACHER_NAV = [
 
 export function FixedTeacherSidebar({
   teacherName,
+  teacherEmail = "",
+  teacherRole = "TEACHER",
+  emailVerified = false,
   pendingGradingCount = 0,
 }: {
   teacherName: string;
+  teacherEmail?: string;
+  teacherRole?: "STUDENT" | "TEACHER" | "ADMIN";
+  emailVerified?: boolean;
   pendingGradingCount?: number;
 }) {
   const pathname = usePathname();
@@ -95,23 +102,32 @@ export function FixedTeacherSidebar({
         </nav>
       </div>
 
-      <div className="border-t border-[#E4DDD0] p-4">
+      <div className="border-t border-[#E4DDD0] p-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#CFC6B6] bg-[#FFFDF9] text-xs font-semibold text-[#0F3D3E]">
-              {initials || "GV"}
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-[#1A1918]">{teacherName}</p>
-              <p className="text-xs text-[#57534E]">Giảng viên</p>
-            </div>
+          <div className="min-w-0 flex-1">
+            <UserProfilePopover
+              name={teacherName}
+              email={teacherEmail}
+              role={teacherRole}
+              emailVerified={emailVerified}
+              placement="top-left"
+              triggerClassName="flex w-full min-w-0 items-center gap-2.5 rounded p-1.5 text-left transition-colors duration-150 hover:bg-[#FAF7F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] cursor-pointer"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-[#CFC6B6] bg-[#FFFDF9] text-xs font-semibold text-[#0F3D3E]">
+                {initials || "GV"}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[#1A1918]">{teacherName}</p>
+                <p className="text-xs text-[#57534E]">Hồ sơ & tài khoản</p>
+              </div>
+            </UserProfilePopover>
           </div>
           <button
             type="button"
             onClick={handleSignOut}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="rounded p-1.5 text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#B9382C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+            className="rounded p-1.5 text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#B9382C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] cursor-pointer"
           >
             <LogOut className="h-4 w-4" strokeWidth={1.75} />
           </button>
