@@ -1,6 +1,6 @@
 # Grada — Báo cáo Kiểm thử Toàn diện & Nghiệm thu QA (Pha 6)
 
-> **Trạng thái:** ĐÃ HOÀN TẤT PHA 6 (Chờ duyệt Gate 5 trước khi sang Pha 7 Triển khai VPS)  
+> **Trạng thái:** ĐÃ TRIỂN KHAI PRODUCTION (`https://grada.lethanhkha.id.vn`)  
 > **Ngày:** 2026-12-21 · **Nguồn đối chiếu:** `docs/04-implementation-plan.md` · `docs/DESIGN.md`
 
 ---

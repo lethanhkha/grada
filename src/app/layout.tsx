@@ -4,7 +4,7 @@ import "./globals.css";
 import "katex/dist/katex.min.css";
 
 const newsreader = Newsreader({
-  subsets: ["latin", "vietnamese"],
+  subsets: ["latin", "latin-ext"],
   weight: ["500", "600", "700"],
   variable: "--font-serif",
   display: "swap",
