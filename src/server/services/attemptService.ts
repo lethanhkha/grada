@@ -42,6 +42,7 @@ export const attemptService = {
         select: {
           id: true,
           classId: true,
+          allowGuest: true,
           openAt: true,
           closeAt: true,
           durationMinutes: true,
@@ -52,14 +53,16 @@ export const attemptService = {
         throw new AppError("NOT_FOUND", "Không tìm thấy bài thi.", 404);
       }
 
-      const member = await tx.classMember.findUnique({
-        where: {
-          classId_userId: { classId: assignment.classId, userId: principal.id },
-        },
-        select: { status: true },
-      });
-      if (!member || member.status !== MemberStatus.APPROVED) {
-        throw new AppError("NOT_FOUND", "Không tìm thấy bài thi trong lớp của bạn.", 404);
+      if (assignment.classId && !assignment.allowGuest) {
+        const member = await tx.classMember.findUnique({
+          where: {
+            classId_userId: { classId: assignment.classId, userId: principal.id },
+          },
+          select: { status: true },
+        });
+        if (!member || member.status !== MemberStatus.APPROVED) {
+          throw new AppError("NOT_FOUND", "Không tìm thấy bài thi trong lớp của bạn.", 404);
+        }
       }
 
       const existing = await tx.attempt.findMany({
@@ -77,7 +80,7 @@ export const attemptService = {
         throw new AppError("ASSIGNMENT_NOT_OPEN", "Bài thi hiện chưa mở hoặc đã đóng.", 403);
       }
 
-      if (existing.length >= assignment.maxAttempts) {
+      if (assignment.maxAttempts > 0 && existing.length >= assignment.maxAttempts) {
         throw new AppError("ATTEMPT_LIMIT_REACHED", "Bạn đã sử dụng hết số lượt làm bài.", 409);
       }
 

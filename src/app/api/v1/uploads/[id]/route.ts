@@ -38,7 +38,20 @@ export async function GET(
         select: { id: true },
       });
       if (!hasStudentMembership) {
-        throw new AppError("NOT_FOUND", "Không tìm thấy tệp.", 404);
+        const hasAttemptAccess = await prisma.attempt.findFirst({
+          where: {
+            studentId: principal.id,
+            assignment: {
+              revision: {
+                exam: { ownerId: asset.ownerId },
+              },
+            },
+          },
+          select: { id: true },
+        });
+        if (!hasAttemptAccess) {
+          throw new AppError("NOT_FOUND", "Không tìm thấy tệp.", 404);
+        }
       }
     }
 

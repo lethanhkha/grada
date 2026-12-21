@@ -42,7 +42,7 @@ export default async function TeacherGradingListPage() {
                 <PenLine className="h-4 w-4 text-[#B9382C]" />
                 <div>
                   <p className="font-medium text-[#1A1918]">{a.title}</p>
-                  <p className="text-xs text-[#57534E]">{a.class.name}</p>
+                  <p className="text-xs text-[#57534E]">{a.class?.name ?? "Link thi trực tiếp"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3 text-xs text-[#57534E]">

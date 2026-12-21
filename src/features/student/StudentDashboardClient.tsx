@@ -244,7 +244,7 @@ export function StudentDashboardClient() {
                             </span>
                           </td>
                           <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
-                            {remaining}/{a.maxAttempts}
+                            {a.maxAttempts === 0 ? "Không giới hạn" : `${remaining}/${a.maxAttempts}`}
                           </td>
                           <td className="px-4 py-3.5">
                             {inProgress ? (
@@ -274,7 +274,7 @@ export function StudentDashboardClient() {
                                   </Button>
                                 </Link>
                               ) : null}
-                              {(inProgress || (isOpen && remaining > 0)) ? (
+                              {inProgress || (isOpen && (a.maxAttempts === 0 || remaining > 0)) ? (
                                 <Button
                                   size="sm"
                                   disabled={startingId === a.id}

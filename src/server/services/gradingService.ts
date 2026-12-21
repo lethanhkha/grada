@@ -38,7 +38,13 @@ export const gradingService = {
     }
 
     const assignment = await prisma.assignment.findFirst({
-      where: { id: assignmentId, class: { ownerId: principal.id } },
+      where: {
+        id: assignmentId,
+        OR: [
+          { class: { ownerId: principal.id } },
+          { revision: { exam: { ownerId: principal.id } } },
+        ],
+      },
       include: {
         class: { select: { id: true, name: true } },
         revision: {
@@ -174,6 +180,7 @@ export const gradingService = {
         OR: [
           { studentId: principal.id },
           { assignment: { class: { ownerId: principal.id } } },
+          { assignment: { revision: { exam: { ownerId: principal.id } } } },
         ],
       },
       include: {
@@ -185,6 +192,7 @@ export const gradingService = {
             class: { select: { name: true, ownerId: true } },
             revision: {
               include: {
+                exam: { select: { ownerId: true } },
                 questions: {
                   orderBy: { orderIndex: "asc" },
                   include: { choices: { orderBy: { orderIndex: "asc" } } },
@@ -200,8 +208,9 @@ export const gradingService = {
       throw new AppError("NOT_FOUND", "Không tìm thấy kết quả bài làm.", 404);
     }
 
-    const isTeacher =
-      attempt.assignment.class.ownerId === principal.id || principal.role === Role.ADMIN;
+    const ownerId =
+      attempt.assignment.class?.ownerId ?? attempt.assignment.revision.exam.ownerId;
+    const isTeacher = ownerId === principal.id || principal.role === Role.ADMIN;
     const showKey =
       isTeacher ||
       canViewCorrectAnswers(attempt.assignment.resultVisibility, attempt.assignment.closeAt);
@@ -212,7 +221,7 @@ export const gradingService = {
     return {
       attemptId: attempt.id,
       assignmentTitle: attempt.assignment.title,
-      className: attempt.assignment.class.name,
+      className: attempt.assignment.class?.name ?? "Link thi trực tiếp",
       studentName: attempt.student.name,
       status: attempt.status,
       submittedAt: attempt.submittedAt?.toISOString() ?? null,
@@ -250,7 +259,13 @@ export const gradingService = {
     }
 
     const assignment = await prisma.assignment.findFirst({
-      where: { id: assignmentId, class: { ownerId: principal.id } },
+      where: {
+        id: assignmentId,
+        OR: [
+          { class: { ownerId: principal.id } },
+          { revision: { exam: { ownerId: principal.id } } },
+        ],
+      },
       include: {
         class: {
           include: {
@@ -300,14 +315,15 @@ export const gradingService = {
     }
 
     const submittedUserIds = new Set(assignment.attempts.map((a) => a.studentId));
-    const missingStudents = assignment.class.members
+    const members = assignment.class?.members ?? [];
+    const missingStudents = members
       .filter((m) => !submittedUserIds.has(m.userId))
       .map((m) => m.user);
 
     return {
       assignmentTitle: assignment.title,
       submittedCount: assignment.attempts.length,
-      totalStudents: assignment.class.members.length,
+      totalStudents: members.length,
       average: Number(average.toFixed(2)),
       highest: Number(highest.toFixed(2)),
       lowest: Number(lowest.toFixed(2)),

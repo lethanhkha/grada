@@ -54,6 +54,7 @@ function createBlankQuestion(topic = "Tổng hợp"): DraftQuestion {
 function ExamStudioInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const editExamId = searchParams.get("edit");
   const initialModeParam = searchParams.get("mode");
   const initialMode: StudioMode =
     initialModeParam === "docx" || initialModeParam === "text" ? initialModeParam : "visual";
@@ -68,11 +69,76 @@ function ExamStudioInner() {
   const [bankModalOpen, setBankModalOpen] = React.useState(false);
   const [quickPointOpen, setQuickPointOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [loadingEdit, setLoadingEdit] = React.useState(Boolean(editExamId));
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [filterMode, setFilterMode] = React.useState<"all" | "warnings">("all");
   const [highlightedClientId, setHighlightedClientId] = React.useState<string | null>(null);
   const warningCursorRef = React.useRef<number>(-1);
   const highlightTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  React.useEffect(() => {
+    if (!editExamId) return;
+    let active = true;
+    setLoadingEdit(true);
+    fetch(`/api/v1/exams/${editExamId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!active || !data?.exam) return;
+        const ex = data.exam as {
+          title: string;
+          shuffleQuestions: boolean;
+          shuffleChoices: boolean;
+          questions: Array<{
+            points: number;
+            question: {
+              id: string;
+              type: DraftQuestion["type"];
+              topic: string;
+              difficulty: DraftQuestion["difficulty"];
+              contentHtml: string;
+              explanation: string | null;
+              choices: Array<{ id: string; content: string; isCorrect: boolean }>;
+            };
+          }>;
+        };
+        setTitle(ex.title);
+        setShuffleQuestions(ex.shuffleQuestions);
+        setShuffleChoices(ex.shuffleChoices);
+        const mapped: DraftQuestion[] = ex.questions.map((eq) => {
+          const item: DraftQuestion = {
+            clientId: createDraftId("q"),
+            questionId: eq.question.id,
+            type: eq.question.type,
+            topic: eq.question.topic,
+            difficulty: eq.question.difficulty,
+            contentHtml: eq.question.contentHtml,
+            explanation: eq.question.explanation ?? "",
+            points: eq.points,
+            choices: eq.question.choices.map((c) => ({
+              id: c.id,
+              content: c.content,
+              isCorrect: c.isCorrect,
+            })),
+            warnings: [],
+          };
+          item.warnings = validateDraftQuestion(item);
+          return item;
+        });
+        if (mapped.length > 0) {
+          setQuestions(mapped);
+          setTextSeed(serializeDraftToText(mapped));
+        }
+      })
+      .catch(() => {
+        if (active) setSaveError("Không tải được dữ liệu đề thi để chỉnh sửa.");
+      })
+      .finally(() => {
+        if (active) setLoadingEdit(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [editExamId]);
 
   const totalPoints = questions.reduce((acc, q) => acc + (Number(q.points) || 0), 0);
   const warningQuestions = questions.filter((q) => q.warnings.length > 0);
@@ -164,18 +230,23 @@ function ExamStudioInner() {
     });
   };
 
-  const handleSave = async (publishNow: boolean) => {
+  const handleSave = async (publishNow: boolean, overrideQuestions?: DraftQuestion[]) => {
     setSaveError(null);
+    const sourceQuestions = overrideQuestions ?? questions;
+    if (overrideQuestions) {
+      setQuestions(overrideQuestions);
+    }
+
     if (title.trim().length < 2) {
       setSaveError("Vui lòng nhập tên đề thi (tối thiểu 2 ký tự).");
       return;
     }
-    if (questions.length === 0) {
+    if (sourceQuestions.length === 0) {
       setSaveError("Đề thi cần ít nhất 1 câu hỏi.");
       return;
     }
 
-    const withWarnings = questions.map((q) => ({
+    const withWarnings = sourceQuestions.map((q) => ({
       ...q,
       warnings: validateDraftQuestion(q),
     }));
@@ -192,8 +263,10 @@ function ExamStudioInner() {
 
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/exams/compose", {
-        method: "POST",
+      const endpoint = editExamId ? `/api/v1/exams/${editExamId}` : "/api/v1/exams/compose";
+      const method = editExamId ? "PATCH" : "POST";
+      const res = await fetch(endpoint, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
@@ -238,7 +311,8 @@ function ExamStudioInner() {
         setSaveError(data?.error?.message || "Không thể lưu đề thi.");
         return;
       }
-      router.push("/teacher/exams");
+      const savedExamId = data?.exam?.id ?? editExamId;
+      router.push(publishNow && savedExamId ? `/teacher/exams?share=${savedExamId}` : "/teacher/exams");
       router.refresh();
     } catch {
       setSaveError("Lỗi kết nối máy chủ khi lưu đề thi.");
@@ -260,7 +334,7 @@ function ExamStudioInner() {
             Quay lại Kho đề thi
           </Link>
           <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
-            Studio Soạn Đề Thi
+            {editExamId ? "Chỉnh sửa Đề thi nháp" : "Studio Soạn Đề Thi"}
           </h1>
           <p className="mt-1 text-sm text-[#57534E]">
             Hỗ trợ nhập từ file Word (.docx), tự soạn nhanh bằng văn bản, hoặc soạn trực quan trên giấy thi.
@@ -321,14 +395,32 @@ function ExamStudioInner() {
         </div>
       ) : null}
 
-      {mode === "docx" ? (
+      {loadingEdit ? (
+        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+          Đang tải dữ liệu đề thi...
+        </div>
+      ) : mode === "docx" ? (
         <DocxUploadPane onImported={handleDocxImported} />
       ) : mode === "text" ? (
-        <TextExamEditor
-          initialText={textSeed}
-          defaultTopic={title.trim() || "Tổng hợp"}
-          onApplyToVisual={handleTextApplied}
-        />
+        <div className="space-y-3">
+          {saveError ? (
+            <div
+              role="alert"
+              className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-4 py-2.5 text-xs text-[#B9382C]"
+            >
+              {saveError}
+            </div>
+          ) : null}
+          <TextExamEditor
+            initialText={textSeed}
+            defaultTopic={title.trim() || "Tổng hợp"}
+            title={title}
+            onTitleChange={setTitle}
+            saving={saving}
+            onQuickSave={(qs, pub) => void handleSave(pub, qs)}
+            onApplyToVisual={handleTextApplied}
+          />
+        </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: Visual Question Cards */}

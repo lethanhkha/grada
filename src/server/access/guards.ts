@@ -1,6 +1,7 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Role } from "@prisma/client";
 import { auth } from "@/server/auth/auth";
+import { GUEST_COOKIE_NAME, verifyGuestToken } from "@/server/auth/guestToken";
 import { prisma } from "@/lib/prisma";
 import { AppError } from "@/server/http/errors";
 
@@ -16,10 +17,20 @@ export async function getOptionalPrincipal(): Promise<Principal | null> {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  if (!session?.user?.id) return null;
+
+  let userId = session?.user?.id ?? null;
+  if (!userId) {
+    const cookieStore = await cookies();
+    const rawGuest = cookieStore.get(GUEST_COOKIE_NAME)?.value;
+    if (rawGuest) {
+      userId = verifyGuestToken(rawGuest);
+    }
+  }
+
+  if (!userId) return null;
 
   const dbUser = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: userId },
     select: {
       id: true,
       email: true,

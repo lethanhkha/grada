@@ -186,10 +186,18 @@ function highlightLine(line: string): React.ReactNode {
 export function TextExamEditor({
   initialText = "",
   defaultTopic,
+  title,
+  onTitleChange,
+  saving = false,
+  onQuickSave,
   onApplyToVisual,
 }: {
   initialText?: string;
   defaultTopic?: string;
+  title?: string;
+  onTitleChange?: (nextTitle: string) => void;
+  saving?: boolean;
+  onQuickSave?: (questions: DraftQuestion[], publishNow: boolean) => void;
   onApplyToVisual: (questions: DraftQuestion[]) => void;
 }) {
   const [rawText, setRawText] = React.useState(initialText || SAMPLE_EXAM_TEXT);
@@ -418,6 +426,41 @@ export function TextExamEditor({
 
   return (
     <div className="space-y-4">
+      {onTitleChange && onQuickSave ? (
+        <div className="flex flex-col gap-3 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex-1">
+            <input
+              type="text"
+              value={title ?? ""}
+              onChange={(e) => onTitleChange(e.target.value)}
+              placeholder="Nhập tên đề thi tại đây để lưu hoặc xuất bản thẳng..."
+              aria-label="Tên đề thi"
+              className="h-9 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-sm font-medium text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+            />
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={saving || parsed.questions.length === 0}
+              onClick={() => onQuickSave(parsed.questions, false)}
+            >
+              Lưu nháp
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={saving || parsed.questions.length === 0}
+              onClick={() => onQuickSave(parsed.questions, true)}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {saving ? "Đang lưu..." : "Xuất bản đề"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3">
         <div className="flex flex-wrap items-center gap-1.5">

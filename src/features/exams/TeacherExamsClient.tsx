@@ -2,11 +2,34 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CopyPlus, FileText, FileUp, Lock, Plus, Send } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+  Check,
+  Copy,
+  CopyPlus,
+  FileText,
+  FileUp,
+  Link2,
+  Lock,
+  Pencil,
+  Plus,
+  Send,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+
+type AssignmentLinkSummary = {
+  id: string;
+  title: string;
+  shareCode: string | null;
+  allowGuest: boolean;
+  maxAttempts: number;
+  durationMinutes: number;
+  classId: string | null;
+};
 
 type ExamSummary = {
   id: string;
@@ -21,30 +44,48 @@ type ExamSummary = {
     revisionNumber: number;
     totalPoints: number;
     publishedAt: string;
+    assignments?: AssignmentLinkSummary[];
   }>;
 };
 
 type ClassOption = { id: string; name: string };
 
-export function TeacherExamsClient() {
+function TeacherExamsInner() {
+  const searchParams = useSearchParams();
+  const shareExamIdParam = searchParams.get("share");
+
   const [exams, setExams] = React.useState<ExamSummary[]>([]);
   const [classes, setClasses] = React.useState<ClassOption[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [actionMsg, setActionMsg] = React.useState<string | null>(null);
 
+  // Modal Giao bài / Tạo link thi
   const [assignModal, setAssignModal] = React.useState<{
+    mode: "class" | "link";
     revisionId: string;
     examTitle: string;
+    existingLinks: AssignmentLinkSummary[];
   } | null>(null);
   const [assignClassId, setAssignClassId] = React.useState("");
   const [assignTitle, setAssignTitle] = React.useState("");
   const [durationMinutes, setDurationMinutes] = React.useState(45);
   const [maxAttempts, setMaxAttempts] = React.useState(1);
+  const [allowGuest, setAllowGuest] = React.useState(false);
   const [resultVisibility, setResultVisibility] = React.useState<
     "IMMEDIATE" | "AFTER_CLOSE" | "NEVER"
   >("IMMEDIATE");
   const [assigning, setAssigning] = React.useState(false);
   const [assignMsg, setAssignMsg] = React.useState<string | null>(null);
+  const [createdShareCode, setCreatedShareCode] = React.useState<string | null>(null);
+  const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
+
+  // Modal Xác nhận xóa
+  const [deleteTarget, setDeleteTarget] = React.useState<ExamSummary | null>(null);
+  const [deleting, setDeleting] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
+
+  const autoOpenedShareRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -60,30 +101,96 @@ export function TeacherExamsClient() {
         setError(examsData?.error?.message || "Không tải được danh sách đề thi.");
         return;
       }
-      setExams(examsData.exams ?? []);
+      const loadedExams: ExamSummary[] = examsData.exams ?? [];
+      setExams(loadedExams);
       setClasses(clsData.classes ?? []);
       if (clsData.classes?.[0]?.id && !assignClassId) {
         setAssignClassId(clsData.classes[0].id);
+      }
+
+      if (shareExamIdParam && !autoOpenedShareRef.current) {
+        const target = loadedExams.find((ex) => ex.id === shareExamIdParam);
+        const rev = target?.revisions[0];
+        if (target && rev) {
+          autoOpenedShareRef.current = true;
+          setAssignModal({
+            mode: "link",
+            revisionId: rev.id,
+            examTitle: target.title,
+            existingLinks: rev.assignments ?? [],
+          });
+          setAssignTitle(target.title);
+          setDurationMinutes(45);
+          setMaxAttempts(0);
+          setAllowGuest(true);
+          setCreatedShareCode(rev.assignments?.[0]?.shareCode ?? null);
+          setAssignMsg(null);
+        }
       }
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {
       setLoading(false);
     }
-  }, [assignClassId]);
+  }, [assignClassId, shareExamIdParam]);
 
   React.useEffect(() => {
     load();
   }, [load]);
 
   const handlePublishExisting = async (examId: string) => {
+    setActionMsg(null);
     const res = await fetch(`/api/v1/exams/${examId}/publish`, { method: "POST" });
-    if (res.ok) load();
+    if (res.ok) {
+      await load();
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setActionMsg(data?.error?.message || "Không thể xuất bản đề thi.");
+    }
   };
 
   const handleDuplicate = async (examId: string) => {
+    setActionMsg(null);
     const res = await fetch(`/api/v1/exams/${examId}/duplicate`, { method: "POST" });
     if (res.ok) load();
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/v1/exams/${deleteTarget.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(data?.error?.message || "Không thể xóa đề thi.");
+        return;
+      }
+      setDeleteTarget(null);
+      await load();
+    } catch {
+      setDeleteError("Lỗi kết nối máy chủ.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const openShareOrAssignModal = (exam: ExamSummary, mode: "class" | "link") => {
+    const rev = exam.revisions[0];
+    if (!rev) return;
+    const links = rev.assignments ?? [];
+    setAssignModal({
+      mode,
+      revisionId: rev.id,
+      examTitle: exam.title,
+      existingLinks: links,
+    });
+    setAssignTitle(exam.title);
+    setDurationMinutes(45);
+    setMaxAttempts(mode === "link" ? 0 : 1);
+    setAllowGuest(mode === "link");
+    setCreatedShareCode(mode === "link" ? links.find((l) => l.shareCode)?.shareCode ?? null : null);
+    setAssignMsg(null);
   };
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -93,34 +200,47 @@ export function TeacherExamsClient() {
     setAssignMsg(null);
     try {
       const now = new Date();
-      const close = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const close = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
       const res = await fetch("/api/v1/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          classId: assignClassId,
+          classId: assignModal.mode === "class" ? assignClassId : null,
           revisionId: assignModal.revisionId,
           title: assignTitle || assignModal.examTitle,
           openAt: now.toISOString(),
           closeAt: close.toISOString(),
           durationMinutes: Number(durationMinutes) || 45,
-          maxAttempts: Number(maxAttempts) || 1,
+          maxAttempts: Math.max(0, Number(maxAttempts) || 0),
           allowLate: false,
+          allowGuest,
           resultVisibility,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setAssignMsg(data?.error?.message || "Không thể giao bài.");
+        setAssignMsg(data?.error?.message || "Không thể tạo link / giao bài.");
         return;
       }
-      setAssignModal(null);
-      load();
+      const code = data?.assignment?.shareCode as string | undefined;
+      if (code) {
+        setCreatedShareCode(code);
+      } else {
+        setAssignModal(null);
+      }
+      await load();
     } catch {
       setAssignMsg("Lỗi kết nối máy chủ.");
     } finally {
       setAssigning(false);
     }
+  };
+
+  const copyShareUrl = async (code: string) => {
+    const url = `${window.location.origin}/exam/${code}`;
+    await navigator.clipboard.writeText(url);
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode(null), 1500);
   };
 
   return (
@@ -159,6 +279,15 @@ export function TeacherExamsClient() {
         </div>
       </div>
 
+      {actionMsg ? (
+        <div
+          role="alert"
+          className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-4 py-2.5 text-xs text-[#B9382C]"
+        >
+          {actionMsg}
+        </div>
+      ) : null}
+
       <section className="space-y-3">
         <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
           Kho đề thi của bạn
@@ -187,6 +316,7 @@ export function TeacherExamsClient() {
               <tbody className="divide-y divide-[#E4DDD0]">
                 {exams.map((exam) => {
                   const latestRev = exam.revisions[0];
+                  const firstShareCode = latestRev?.assignments?.find((a) => a.shareCode)?.shareCode;
                   return (
                     <tr key={exam.id} className="hover:bg-[#FAF7F2]/60">
                       <td className="px-4 py-3.5 font-medium text-[#1A1918]">
@@ -212,30 +342,63 @@ export function TeacherExamsClient() {
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           {!latestRev ? (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => handlePublishExisting(exam.id)}
-                            >
-                              Xuất bản
-                            </Button>
+                            <>
+                              <Link
+                                href={`/teacher/exams/new?edit=${exam.id}`}
+                                title="Chỉnh sửa bản nháp"
+                                className="inline-flex h-8 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs font-medium text-[#1A1918] hover:border-[#CFC6B6] hover:bg-[#F2ECE1]/60"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                                Sửa
+                              </Link>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => handlePublishExisting(exam.id)}
+                              >
+                                Xuất bản
+                              </Button>
+                            </>
                           ) : (
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                setAssignModal({
-                                  revisionId: latestRev.id,
-                                  examTitle: exam.title,
-                                });
-                                setAssignTitle(exam.title);
-                                setAssignMsg(null);
-                              }}
-                            >
-                              <Send className="h-3.5 w-3.5" />
-                              Giao bài
-                            </Button>
+                            <>
+                              {firstShareCode ? (
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  title="Sao chép nhanh link làm bài"
+                                  onClick={() => copyShareUrl(firstShareCode)}
+                                >
+                                  {copiedCode === firstShareCode ? (
+                                    <>
+                                      <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                      Đã chép
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Copy className="h-3.5 w-3.5" />
+                                      Chép link
+                                    </>
+                                  )}
+                                </Button>
+                              ) : null}
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => openShareOrAssignModal(exam, "link")}
+                              >
+                                <Link2 className="h-3.5 w-3.5" />
+                                Link thi
+                              </Button>
+                              <Button
+                                size="sm"
+                                onClick={() => openShareOrAssignModal(exam, "class")}
+                              >
+                                <Send className="h-3.5 w-3.5" />
+                                Giao lớp
+                              </Button>
+                            </>
                           )}
                           <Button
                             size="sm"
@@ -244,6 +407,18 @@ export function TeacherExamsClient() {
                             onClick={() => handleDuplicate(exam.id)}
                           >
                             <CopyPlus className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            title="Xóa đề thi"
+                            onClick={() => {
+                              setDeleteTarget(exam);
+                              setDeleteError(null);
+                            }}
+                            className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </div>
                       </td>
@@ -256,80 +431,189 @@ export function TeacherExamsClient() {
         )}
       </section>
 
+      {/* Modal Giao bài / Tạo link thi */}
       <Modal
         open={Boolean(assignModal)}
         onClose={() => setAssignModal(null)}
-        title="Giao bài kiểm tra cho lớp"
+        title={
+          assignModal?.mode === "link"
+            ? "Tạo & Chia sẻ link làm bài"
+            : "Giao bài kiểm tra cho lớp"
+        }
       >
-        <form onSubmit={handleAssign} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#1A1918]">Chọn lớp học</label>
-            <select
-              value={assignClassId}
-              onChange={(e) => setAssignClassId(e.target.value)}
-              required
-              className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
-            >
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <Input
-            label="Tên bài giao"
-            value={assignTitle}
-            onChange={(e) => setAssignTitle(e.target.value)}
-            required
-          />
-          <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-4">
+          {createdShareCode ? (
+            <div className="rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] p-3.5 space-y-2">
+              <p className="text-xs font-semibold text-[#0F3D3E]">
+                Link làm bài đã sẵn sàng để gửi cho học sinh:
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="font-mono-num flex-1 truncate rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 py-1.5 text-xs text-[#1A1918]">
+                  {typeof window !== "undefined"
+                    ? `${window.location.origin}/exam/${createdShareCode}`
+                    : `/exam/${createdShareCode}`}
+                </code>
+                <Button size="sm" type="button" onClick={() => copyShareUrl(createdShareCode)}>
+                  {copiedCode === createdShareCode ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Đã chép
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      Sao chép
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <form onSubmit={handleAssign} className="space-y-4">
+            {assignModal?.mode === "class" ? (
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#1A1918]">Chọn lớp học</label>
+                <select
+                  value={assignClassId}
+                  onChange={(e) => setAssignClassId(e.target.value)}
+                  required
+                  className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
+                >
+                  {classes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
             <Input
-              label="Thời lượng (phút)"
-              type="number"
-              min={1}
-              max={360}
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(Number(e.target.value))}
+              label="Tên bài thi hiển thị"
+              value={assignTitle}
+              onChange={(e) => setAssignTitle(e.target.value)}
               required
             />
-            <Input
-              label="Số lượt làm tối đa"
-              type="number"
-              min={1}
-              max={20}
-              value={maxAttempts}
-              onChange={(e) => setMaxAttempts(Number(e.target.value))}
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#1A1918]">
-              Chính sách xem đáp án
+
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Thời lượng (phút)"
+                type="number"
+                min={1}
+                max={360}
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(Number(e.target.value))}
+                required
+              />
+              <Input
+                label="Số lượt làm tối đa"
+                type="number"
+                min={0}
+                max={99}
+                hint="0 = Không giới hạn lượt làm"
+                value={maxAttempts}
+                onChange={(e) => setMaxAttempts(Number(e.target.value))}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#1A1918]">
+                Chính sách xem đáp án
+              </label>
+              <select
+                value={resultVisibility}
+                onChange={(e) =>
+                  setResultVisibility(e.target.value as "IMMEDIATE" | "AFTER_CLOSE" | "NEVER")
+                }
+                className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
+              >
+                <option value="IMMEDIATE">Xem ngay sau khi nộp</option>
+                <option value="AFTER_CLOSE">Xem sau khi đóng bài</option>
+                <option value="NEVER">Không hiển thị đáp án đúng</option>
+              </select>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={allowGuest}
+                onChange={(e) => setAllowGuest(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0F3D3E]"
+              />
+              <div>
+                <span className="font-semibold text-[#1A1918]">
+                  Cho phép làm bài không cần tài khoản (chỉ nhập tên)
+                </span>
+                <p className="mt-0.5 text-[#57534E]">
+                  Khuyến nghị bật cho link luyện tập/pretest công khai; tắt nếu cần xác minh đúng danh sách lớp.
+                </p>
+              </div>
             </label>
-            <select
-              value={resultVisibility}
-              onChange={(e) =>
-                setResultVisibility(e.target.value as "IMMEDIATE" | "AFTER_CLOSE" | "NEVER")
-              }
-              className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
-            >
-              <option value="IMMEDIATE">Xem ngay sau khi nộp</option>
-              <option value="AFTER_CLOSE">Xem sau khi đóng bài</option>
-              <option value="NEVER">Không hiển thị đáp án đúng</option>
-            </select>
-          </div>
-          {assignMsg ? <p className="text-xs text-[#B9382C]">{assignMsg}</p> : null}
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setAssignModal(null)}>
+
+            {assignMsg ? <p className="text-xs text-[#B9382C]">{assignMsg}</p> : null}
+
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setAssignModal(null)}>
+                Đóng
+              </Button>
+              <Button
+                type="submit"
+                disabled={assigning || (assignModal?.mode === "class" && classes.length === 0)}
+              >
+                {assigning
+                  ? "Đang tạo..."
+                  : assignModal?.mode === "link"
+                    ? "Tạo link mới"
+                    : "Xác nhận giao bài"}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </Modal>
+
+      {/* Modal Xác nhận xóa đề thi */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Xác nhận xóa đề thi"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
               Hủy
             </Button>
-            <Button type="submit" disabled={assigning || classes.length === 0}>
-              {assigning ? "Đang giao..." : "Xác nhận giao bài"}
+            <Button variant="danger" disabled={deleting} onClick={handleConfirmDelete}>
+              {deleting ? "Đang xóa..." : "Xóa đề thi"}
             </Button>
-          </div>
-        </form>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-[#1A1918]">
+          <p>
+            Bạn có chắc chắn muốn xóa đề thi <strong>{deleteTarget?.title}</strong>? Thao tác này không thể hoàn tác.
+          </p>
+          {deleteError ? (
+            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+              {deleteError}
+            </div>
+          ) : null}
+        </div>
       </Modal>
     </div>
+  );
+}
+
+export function TeacherExamsClient() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+          Đang tải kho đề thi...
+        </div>
+      }
+    >
+      <TeacherExamsInner />
+    </React.Suspense>
   );
 }

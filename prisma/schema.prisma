@@ -56,6 +56,7 @@ model User {
   emailVerified Boolean       @default(false)
   image         String?
   role          Role          @default(STUDENT)
+  isGuest       Boolean       @default(false)
   isLocked      Boolean       @default(false)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
@@ -273,11 +274,13 @@ model RevisionChoice {
 
 model Assignment {
   id               String           @id @default(cuid())
-  classId          String
-  class            Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classId          String?
+  class            Class?           @relation(fields: [classId], references: [id], onDelete: Cascade)
   revisionId       String
   revision         ExamRevision     @relation(fields: [revisionId], references: [id], onDelete: Restrict)
   title            String
+  shareCode        String?          @unique
+  allowGuest       Boolean          @default(false)
   openAt           DateTime
   closeAt          DateTime
   durationMinutes  Int

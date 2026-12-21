@@ -17,7 +17,25 @@ export const examService = {
         revisions: {
           orderBy: { revisionNumber: "desc" },
           take: 1,
-          select: { id: true, revisionNumber: true, totalPoints: true, publishedAt: true },
+          select: {
+            id: true,
+            revisionNumber: true,
+            totalPoints: true,
+            publishedAt: true,
+            assignments: {
+              orderBy: { createdAt: "desc" },
+              take: 3,
+              select: {
+                id: true,
+                title: true,
+                shareCode: true,
+                allowGuest: true,
+                maxAttempts: true,
+                durationMinutes: true,
+                classId: true,
+              },
+            },
+          },
         },
       },
     });
@@ -407,6 +425,182 @@ export const examService = {
       });
 
       return { exam: createdExam, revision };
+    });
+  },
+
+  async deleteExam(principal: Principal, examId: string) {
+    if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
+      throw new AppError("FORBIDDEN", "Không có quyền xóa đề thi.", 403);
+    }
+
+    const exam = await prisma.exam.findFirst({
+      where: { id: examId, ownerId: principal.id },
+      select: { id: true },
+    });
+    if (!exam) {
+      throw new AppError("NOT_FOUND", "Không tìm thấy đề thi.", 404);
+    }
+
+    const assignedCount = await prisma.assignment.count({
+      where: { revision: { examId } },
+    });
+    if (assignedCount > 0) {
+      throw new AppError(
+        "CONFLICT",
+        "Đề thi đã được giao bài hoặc tạo link thi nên không thể xóa để bảo toàn lịch sử điểm.",
+        409
+      );
+    }
+
+    await prisma.exam.delete({ where: { id: examId } });
+    return { deleted: true };
+  },
+
+  async composeUpdateExam(
+    principal: Principal,
+    examId: string,
+    input: {
+      title: string;
+      description?: string;
+      shuffleQuestions: boolean;
+      shuffleChoices: boolean;
+      publishNow: boolean;
+      questions: Array<{
+        questionId?: string;
+        type: QuestionType;
+        topic: string;
+        difficulty: Difficulty;
+        contentHtml: string;
+        explanation?: string;
+        points: number;
+        choices: Array<{ content: string; isCorrect: boolean }>;
+      }>;
+    }
+  ) {
+    if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
+      throw new AppError("FORBIDDEN", "Không có quyền chỉnh sửa đề thi.", 403);
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.exam.findFirst({
+        where: { id: examId, ownerId: principal.id },
+        select: { id: true, isLocked: true },
+      });
+      if (!existing) {
+        throw new AppError("NOT_FOUND", "Không tìm thấy đề thi.", 404);
+      }
+      if (existing.isLocked) {
+        throw new AppError(
+          "CONFLICT",
+          "Đề thi đã xuất bản nên bị khóa sửa. Hãy tạo bản sao để chỉnh sửa.",
+          409
+        );
+      }
+
+      const resolvedItems: Array<{ questionId: string; points: number; orderIndex: number }> = [];
+
+      for (let idx = 0; idx < input.questions.length; idx += 1) {
+        const item = input.questions[idx];
+        if (item.questionId) {
+          const owned = await tx.question.findFirst({
+            where: { id: item.questionId, ownerId: principal.id, isArchived: false },
+            select: { id: true },
+          });
+          if (!owned) {
+            throw new AppError("FORBIDDEN", "Một số câu hỏi không thuộc ngân hàng của bạn.", 403);
+          }
+          resolvedItems.push({
+            questionId: item.questionId,
+            points: item.points,
+            orderIndex: idx,
+          });
+          continue;
+        }
+
+        const createdQuestion = await tx.question.create({
+          data: {
+            ownerId: principal.id,
+            type: item.type,
+            topic: item.topic || input.title,
+            difficulty: item.difficulty,
+            contentHtml: sanitizeQuestionHtml(item.contentHtml),
+            explanation: item.explanation ? sanitizeQuestionHtml(item.explanation) : undefined,
+            tags: [],
+            choices:
+              item.type === "ESSAY"
+                ? undefined
+                : {
+                    create: item.choices.map((c, cIdx) => ({
+                      content: sanitizeChoiceContent(c.content),
+                      isCorrect: c.isCorrect,
+                      orderIndex: cIdx,
+                    })),
+                  },
+          },
+          select: { id: true },
+        });
+        resolvedItems.push({
+          questionId: createdQuestion.id,
+          points: item.points,
+          orderIndex: idx,
+        });
+      }
+
+      await tx.examQuestion.deleteMany({ where: { examId } });
+      const updatedExam = await tx.exam.update({
+        where: { id: examId },
+        data: {
+          title: input.title,
+          description: input.description,
+          shuffleQuestions: input.shuffleQuestions,
+          shuffleChoices: input.shuffleChoices,
+          isLocked: input.publishNow,
+          questions: { create: resolvedItems },
+        },
+        include: {
+          questions: {
+            orderBy: { orderIndex: "asc" },
+            include: {
+              question: { include: { choices: { orderBy: { orderIndex: "asc" } } } },
+            },
+          },
+        },
+      });
+
+      if (!input.publishNow) {
+        return { exam: updatedExam, revision: null };
+      }
+
+      const totalPoints = updatedExam.questions.reduce((acc, q) => acc + q.points, 0);
+      const revision = await tx.examRevision.create({
+        data: {
+          examId: updatedExam.id,
+          revisionNumber: 1,
+          title: updatedExam.title,
+          shuffleQuestions: updatedExam.shuffleQuestions,
+          shuffleChoices: updatedExam.shuffleChoices,
+          totalPoints,
+          questions: {
+            create: updatedExam.questions.map((eq, idx) => ({
+              sourceId: eq.questionId,
+              type: eq.question.type,
+              contentHtml: eq.question.contentHtml,
+              explanation: eq.question.explanation,
+              points: eq.points,
+              orderIndex: idx,
+              choices: {
+                create: eq.question.choices.map((c, cIdx) => ({
+                  content: c.content,
+                  isCorrect: c.isCorrect,
+                  orderIndex: cIdx,
+                })),
+              },
+            })),
+          },
+        },
+      });
+
+      return { exam: updatedExam, revision };
     });
   },
 };

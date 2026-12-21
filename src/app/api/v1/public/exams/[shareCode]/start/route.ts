@@ -1,0 +1,129 @@
+import crypto from "node:crypto";
+import { NextResponse } from "next/server";
+import { AttemptStatus, Role } from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { getOptionalPrincipal } from "@/server/access/guards";
+import { GUEST_COOKIE_NAME, signGuestToken } from "@/server/auth/guestToken";
+import { AppError } from "@/server/http/errors";
+import { jsonError } from "@/server/http/response";
+import { computeDeadlineAt } from "@/server/services/attemptService";
+
+const startPublicSchema = z.object({
+  guestName: z.string().trim().min(2, "Vui lòng nhập họ tên (ít nhất 2 ký tự).").max(80).optional(),
+  guestNote: z.string().trim().max(40).optional(),
+});
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ shareCode: string }> }
+) {
+  try {
+    const { shareCode } = await context.params;
+    const rawBody = await request.json().catch(() => ({}));
+    const body = startPublicSchema.parse(rawBody);
+
+    const assignment = await prisma.assignment.findUnique({
+      where: { shareCode: shareCode.toUpperCase() },
+      select: {
+        id: true,
+        openAt: true,
+        closeAt: true,
+        durationMinutes: true,
+        maxAttempts: true,
+        allowGuest: true,
+      },
+    });
+
+    if (!assignment) {
+      throw new AppError("NOT_FOUND", "Không tìm thấy bài thi.", 404);
+    }
+
+    const now = new Date();
+    if (now < assignment.openAt || now > assignment.closeAt) {
+      throw new AppError("ASSIGNMENT_NOT_OPEN", "Bài thi hiện chưa mở hoặc đã đóng.", 403);
+    }
+
+    let principal = await getOptionalPrincipal();
+    let newGuestUserId: string | null = null;
+
+    if (!principal) {
+      if (!assignment.allowGuest) {
+        throw new AppError(
+          "UNAUTHENTICATED",
+          "Bài thi này yêu cầu đăng nhập tài khoản Grada để tham gia.",
+          401
+        );
+      }
+      if (!body.guestName) {
+        throw new AppError("VALIDATION_ERROR", "Vui lòng nhập họ và tên để bắt đầu làm bài.", 400);
+      }
+
+      const fullName = body.guestNote
+        ? `${body.guestName} (${body.guestNote})`
+        : body.guestName;
+
+      const guestUser = await prisma.user.create({
+        data: {
+          name: fullName,
+          email: `guest_${crypto.randomUUID()}@guest.grada.local`,
+          role: Role.STUDENT,
+          isGuest: true,
+          emailVerified: false,
+        },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          emailVerified: true,
+        },
+      });
+      principal = guestUser;
+      newGuestUserId = guestUser.id;
+    }
+
+    const attempt = await prisma.$transaction(async (tx) => {
+      const existing = await tx.attempt.findMany({
+        where: { assignmentId: assignment.id, studentId: principal.id },
+        orderBy: { attemptNumber: "desc" },
+      });
+
+      const inProgress = existing.find((a) => a.status === AttemptStatus.IN_PROGRESS);
+      if (inProgress) {
+        return inProgress;
+      }
+
+      if (assignment.maxAttempts > 0 && existing.length >= assignment.maxAttempts) {
+        throw new AppError("ATTEMPT_LIMIT_REACHED", "Bạn đã sử dụng hết số lượt làm bài.", 409);
+      }
+
+      const deadlineAt = computeDeadlineAt(now, assignment.durationMinutes, assignment.closeAt);
+      return tx.attempt.create({
+        data: {
+          assignmentId: assignment.id,
+          studentId: principal.id,
+          attemptNumber: existing.length + 1,
+          startedAt: now,
+          deadlineAt,
+          status: AttemptStatus.IN_PROGRESS,
+          shuffleSeed: crypto.randomBytes(16).toString("hex"),
+        },
+      });
+    });
+
+    const response = NextResponse.json({ attemptId: attempt.id }, { status: 201 });
+    if (newGuestUserId) {
+      response.cookies.set(GUEST_COOKIE_NAME, signGuestToken(newGuestUserId), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 86400,
+      });
+    }
+    return response;
+  } catch (err) {
+    return jsonError(err);
+  }
+}

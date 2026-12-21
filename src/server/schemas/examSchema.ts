@@ -15,14 +15,15 @@ export const createExamSchema = z.object({
 
 export const createAssignmentSchema = z
   .object({
-    classId: z.string().min(1),
+    classId: z.string().min(1).optional().nullable(),
     revisionId: z.string().min(1),
     title: z.string().trim().min(2).max(160),
     openAt: z.string().datetime(),
     closeAt: z.string().datetime(),
     durationMinutes: z.number().int().min(1).max(360),
-    maxAttempts: z.number().int().min(1).max(20).default(1),
+    maxAttempts: z.number().int().min(0).max(99).default(1),
     allowLate: z.boolean().default(false),
+    allowGuest: z.boolean().default(false),
     resultVisibility: z.enum(["IMMEDIATE", "AFTER_CLOSE", "NEVER"]).default("IMMEDIATE"),
   })
   .refine((v) => new Date(v.closeAt) > new Date(v.openAt), {
