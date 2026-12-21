@@ -136,6 +136,8 @@ jobs:
 
             cd /opt/apps
             docker compose build grada-web
+            docker builder prune -f >/dev/null || true
+            docker image prune -f >/dev/null || true
             docker compose up -d grada-web
             mkdir -p /opt/apps/grada-prisma
             if [ ! -d /opt/apps/grada-prisma/node_modules/prisma ]; then
@@ -146,8 +148,6 @@ jobs:
               -v /opt/apps/grada-web/prisma:/work/prisma \
               -v /opt/apps/grada-prisma/node_modules:/work/node_modules \
               -w /work node:22-alpine node node_modules/prisma/build/index.js db push --skip-generate
-            docker builder prune -f >/dev/null || true
-            docker image prune -f >/dev/null || true
             sleep 3
             docker ps --filter "name=app-grada-web" --format "table {{.Names}}\t{{.Status}}"
           EOF
