@@ -18,7 +18,7 @@ describe("Google OAuth Default Role", () => {
   });
 });
 
-describe("Exam Parser (Azota format)", () => {
+describe("Exam Parser (Grada format)", () => {
   it("nhận diện đủ 4 dạng câu hỏi, điểm (0.5đ), Lời giải và công thức KaTeX", () => {
     const raw = `
 Câu 1: Biểu thức định luật II Newton với $m$ và $F$? (0.5đ)

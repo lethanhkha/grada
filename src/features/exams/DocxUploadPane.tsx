@@ -133,7 +133,7 @@ export function DocxUploadPane({
       <div className="lg:col-span-5">
         <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5 space-y-3">
           <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
-            Định dạng Word hỗ trợ (chuẩn Azota)
+            Định dạng Word hỗ trợ (chuẩn Grada)
           </h3>
           <ul className="space-y-2.5 text-xs leading-relaxed text-[#57534E]">
             <li>

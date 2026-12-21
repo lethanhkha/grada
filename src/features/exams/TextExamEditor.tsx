@@ -14,7 +14,48 @@ import {
 import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
 import { QuickPointModal } from "@/features/exams/QuickPointModal";
-import { parseExamText, serializeDraftToText, type DraftQuestion } from "@/lib/exam-parser";
+import {
+  parseExamText,
+  serializeDraftToText,
+  stripHtmlToPlainText,
+  type DraftQuestion,
+} from "@/lib/exam-parser";
+
+type QuestionRange = {
+  startLine: number;
+  startOffset: number;
+  endOffset: number;
+};
+
+function getQuestionRanges(text: string): QuestionRange[] {
+  const normalized = text.replace(/\r\n?/g, "\n");
+  const lines = normalized.split("\n");
+  const qStartRe = /^(?:Câu|Bài)\s*\d+\s*[:.)]\s*/i;
+  const answerKeyRe = /^(?:BẢNG\s+)?ĐÁP\s+ÁN(?:\s+CHI\s+TIẾT)?\s*:?\s*$/i;
+
+  const ranges: QuestionRange[] = [];
+  let offset = 0;
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (answerKeyRe.test(trimmed)) {
+      break;
+    }
+    if (qStartRe.test(trimmed)) {
+      if (ranges.length > 0) {
+        ranges[ranges.length - 1]!.endOffset = Math.max(0, offset - 1);
+      }
+      ranges.push({
+        startLine: i,
+        startOffset: offset,
+        endOffset: normalized.length,
+      });
+    }
+    offset += lines[i].length + 1;
+  }
+
+  return ranges;
+}
 
 const SAMPLE_EXAM_TEXT = `Câu 1: Theo định luật II Newton, biểu thức nào sau đây đúng khi vật khối lượng $m$ chịu tác dụng hợp lực $F$? (0.5đ)
 *A. $F = m \\cdot a$
@@ -157,11 +198,13 @@ export function TextExamEditor({
   const [quickPointOpen, setQuickPointOpen] = React.useState(false);
   const [uploadingImg, setUploadingImg] = React.useState(false);
   const [imgError, setImgError] = React.useState<string | null>(null);
+  const [activeQuestionIdx, setActiveQuestionIdx] = React.useState<number | null>(null);
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const highlightRef = React.useRef<HTMLPreElement | null>(null);
   const gutterRef = React.useRef<HTMLDivElement | null>(null);
   const imageInputRef = React.useRef<HTMLInputElement | null>(null);
+  const suppressPreviewScrollRef = React.useRef(false);
 
   React.useEffect(() => {
     if (initialText) {
@@ -179,9 +222,88 @@ export function TextExamEditor({
     [debouncedText, defaultTopic]
   );
 
+  const questionRanges = React.useMemo(() => getQuestionRanges(rawText), [rawText]);
+
   const totalPoints = parsed.questions.reduce((acc, q) => acc + q.points, 0);
   const warningCount = parsed.questions.filter((q) => q.warnings.length > 0).length;
   const lines = React.useMemo(() => rawText.split("\n"), [rawText]);
+
+  const handleCursorSync = React.useCallback(() => {
+    const ta = textareaRef.current;
+    if (!ta || questionRanges.length === 0) return;
+    const pos = ta.selectionStart ?? 0;
+    let foundIdx = questionRanges.findIndex((r) => pos >= r.startOffset && pos <= r.endOffset);
+    if (foundIdx === -1) {
+      for (let i = questionRanges.length - 1; i >= 0; i -= 1) {
+        if (pos >= questionRanges[i]!.startOffset) {
+          foundIdx = i;
+          break;
+        }
+      }
+    }
+    if (foundIdx >= 0 && foundIdx !== activeQuestionIdx) {
+      setActiveQuestionIdx(foundIdx);
+      if (!suppressPreviewScrollRef.current) {
+        document
+          .getElementById(`text-preview-q-${foundIdx}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }, [questionRanges, activeQuestionIdx]);
+
+  const jumpEditorToQuestion = (idx: number, focusEditor = true) => {
+    setActiveQuestionIdx(idx);
+    const range = questionRanges[idx];
+    const ta = textareaRef.current;
+    if (!range || !ta) return;
+
+    const lineHeightPx = 24; // leading-6
+    const targetTop = Math.max(0, range.startLine * lineHeightPx - 12);
+    ta.scrollTop = targetTop;
+    if (highlightRef.current) {
+      highlightRef.current.scrollTop = targetTop;
+      highlightRef.current.scrollLeft = 0;
+    }
+    if (gutterRef.current) {
+      gutterRef.current.scrollTop = targetTop;
+    }
+    if (focusEditor) {
+      suppressPreviewScrollRef.current = true;
+      ta.focus();
+      ta.setSelectionRange(range.startOffset, range.startOffset);
+      requestAnimationFrame(() => {
+        suppressPreviewScrollRef.current = false;
+      });
+    }
+  };
+
+  const applyInstantQuestionUpdate = (nextQuestions: DraftQuestion[], qIdx: number) => {
+    const serialized = serializeDraftToText(nextQuestions);
+    setRawText(serialized);
+    setDebouncedText(serialized);
+    setActiveQuestionIdx(qIdx);
+  };
+
+  const handleToggleChoiceCorrect = (qIdx: number, cIdx: number) => {
+    const nextQuestions = parsed.questions.map((q, idx) => {
+      if (idx !== qIdx) return q;
+      const choices =
+        q.type === "MULTIPLE_CHOICE"
+          ? q.choices.map((c, i) => (i === cIdx ? { ...c, isCorrect: !c.isCorrect } : c))
+          : q.choices.map((c, i) => ({ ...c, isCorrect: i === cIdx }));
+      return { ...q, choices };
+    });
+    applyInstantQuestionUpdate(nextQuestions, qIdx);
+  };
+
+  const handleEditChoiceText = (qIdx: number, cIdx: number, nextContent: string) => {
+    const nextQuestions = parsed.questions.map((q, idx) => {
+      if (idx !== qIdx) return q;
+      const choices = q.choices.map((c, i) => (i === cIdx ? { ...c, content: nextContent } : c));
+      return { ...q, choices };
+    });
+    applyInstantQuestionUpdate(nextQuestions, qIdx);
+  };
 
   const syncScroll = () => {
     const ta = textareaRef.current;
@@ -400,7 +522,7 @@ export function TextExamEditor({
 
       {guideOpen ? (
         <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] p-4 text-xs text-[#1A1918] space-y-1.5">
-          <p className="font-semibold text-[#0F3D3E]">Quy ước tự soạn đề nhanh (chuẩn Azota):</p>
+          <p className="font-semibold text-[#0F3D3E]">Quy ước tự soạn đề nhanh (chuẩn Grada):</p>
           <ul className="list-disc space-y-1 pl-5 text-[#57534E]">
             <li>
               Mỗi câu bắt đầu bằng <code className="font-mono-num text-[#1A1918]">Câu 1:</code> hoặc{" "}
@@ -468,6 +590,9 @@ export function TextExamEditor({
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   onScroll={syncScroll}
+                  onClick={handleCursorSync}
+                  onKeyUp={handleCursorSync}
+                  onSelect={handleCursorSync}
                   onPaste={handlePaste}
                   spellCheck={false}
                   placeholder="Dán hoặc gõ nội dung đề thi tại đây (hỗ trợ dán ảnh Ctrl+V)..."
@@ -522,57 +647,100 @@ export function TextExamEditor({
             ) : null}
 
             <div className="max-h-[500px] flex-1 space-y-3 overflow-y-auto pr-1">
-              {parsed.questions.map((q, idx) => (
-                <div
-                  key={q.clientId}
-                  className={`rounded border p-3 text-sm ${
-                    q.warnings.length > 0
-                      ? "border-[#B9382C]/50 bg-[#FDF0EE]/40"
-                      : "border-[#E4DDD0] bg-[#FAF7F2]"
-                  }`}
-                >
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-mono-num font-semibold text-[#0F3D3E]">
-                      Câu {idx + 1} ({q.points}đ)
-                    </span>
-                    <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] text-[#57534E]">
-                      {q.type === "ESSAY"
-                        ? "Tự luận"
-                        : q.type === "MULTIPLE_CHOICE"
-                          ? "Nhiều đáp án"
-                          : q.type === "TRUE_FALSE"
-                            ? "Đúng / Sai"
-                            : "1 đáp án"}
-                    </span>
-                  </div>
-
-                  <MathContent html={q.contentHtml} className="text-sm leading-relaxed" />
-
-                  {q.choices.length > 0 ? (
-                    <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      {q.choices.map((c, cIdx) => (
-                        <div
-                          key={c.id}
-                          className={`flex items-start gap-1.5 rounded border px-2.5 py-1.5 text-xs ${
-                            c.isCorrect
-                              ? "border-[#0F3D3E] bg-[#E6F0EF] font-medium text-[#0F3D3E]"
-                              : "border-[#E4DDD0] bg-[#FFFDF9] text-[#1A1918]"
-                          }`}
-                        >
-                          <span className="font-mono-num font-semibold">
-                            {CHOICE_LETTERS[cIdx] ?? cIdx + 1}.
-                          </span>
-                          <MathContent html={c.content} className="text-xs" />
-                        </div>
-                      ))}
+              {parsed.questions.map((q, idx) => {
+                const isActive = activeQuestionIdx === idx;
+                return (
+                  <div
+                    key={q.clientId}
+                    id={`text-preview-q-${idx}`}
+                    onClick={(e) => {
+                      const tag = (e.target as HTMLElement).tagName;
+                      if (tag === "BUTTON" || tag === "INPUT" || (e.target as HTMLElement).closest("button")) {
+                        setActiveQuestionIdx(idx);
+                        return;
+                      }
+                      jumpEditorToQuestion(idx, true);
+                    }}
+                    className={`rounded border p-3 text-sm transition-colors duration-150 cursor-pointer ${
+                      isActive
+                        ? "border-[#0F3D3E] bg-[#FFFDF9] ring-1 ring-[#0F3D3E]"
+                        : q.warnings.length > 0
+                          ? "border-[#B9382C]/50 bg-[#FDF0EE]/40 hover:border-[#B9382C]"
+                          : "border-[#E4DDD0] bg-[#FAF7F2] hover:border-[#CFC6B6]"
+                    }`}
+                  >
+                    <div className="mb-1.5 flex items-center justify-between text-xs">
+                      <span className="font-mono-num font-semibold text-[#0F3D3E]">
+                        Câu {idx + 1} ({q.points}đ)
+                      </span>
+                      <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] text-[#57534E]">
+                        {q.type === "ESSAY"
+                          ? "Tự luận"
+                          : q.type === "MULTIPLE_CHOICE"
+                            ? "Nhiều đáp án"
+                            : q.type === "TRUE_FALSE"
+                              ? "Đúng / Sai"
+                              : "1 đáp án"}
+                      </span>
                     </div>
-                  ) : null}
 
-                  {q.warnings.length > 0 ? (
-                    <p className="mt-2 text-xs text-[#B9382C]">{q.warnings.join(" ")}</p>
-                  ) : null}
-                </div>
-              ))}
+                    <MathContent html={q.contentHtml} className="text-sm leading-relaxed" />
+
+                    {q.choices.length > 0 ? (
+                      <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                        {q.choices.map((c, cIdx) => {
+                          const letter = CHOICE_LETTERS[cIdx] ?? String(cIdx + 1);
+                          const plainChoice = stripHtmlToPlainText(c.content) || c.content;
+                          const hasRichSyntax = /\$|<img\b/i.test(c.content);
+                          return (
+                            <div
+                              key={`${q.clientId}-c-${cIdx}`}
+                              className={`flex items-start gap-1.5 rounded border px-2 py-1.5 text-xs transition-colors ${
+                                c.isCorrect
+                                  ? "border-[#0F3D3E] bg-[#E6F0EF] text-[#0F3D3E]"
+                                  : "border-[#E4DDD0] bg-[#FFFDF9] text-[#1A1918]"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => handleToggleChoiceCorrect(idx, cIdx)}
+                                title={
+                                  c.isCorrect
+                                    ? "Đang chọn là đáp án đúng (bấm để đổi)"
+                                    : "Bấm để chọn làm đáp án đúng"
+                                }
+                                className={`font-mono-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-semibold transition-colors cursor-pointer ${
+                                  c.isCorrect
+                                    ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
+                                    : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E] hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+                                }`}
+                              >
+                                {letter}
+                              </button>
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <input
+                                  type="text"
+                                  value={hasRichSyntax ? c.content : plainChoice}
+                                  onChange={(e) => handleEditChoiceText(idx, cIdx, e.target.value)}
+                                  aria-label={`Sửa phương án ${letter} câu ${idx + 1}`}
+                                  className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium text-inherit focus:bg-[#FFFDF9] focus:outline-none focus:ring-1 focus:ring-[#0F3D3E]"
+                                />
+                                {hasRichSyntax ? (
+                                  <MathContent html={c.content} className="px-1 text-xs" />
+                                ) : null}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+
+                    {q.warnings.length > 0 ? (
+                      <p className="mt-2 text-xs text-[#B9382C]">{q.warnings.join(" ")}</p>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

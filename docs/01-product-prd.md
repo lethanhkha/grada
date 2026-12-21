@@ -5,7 +5,7 @@
 > Quy ước: mục **[Quyết định của Asuna]** là lựa chọn của tác giả tài liệu, người dùng đã chốt bản này và có thể chỉnh sau.
 
 ## 1. Mục đích & bối cảnh
-Xây website luyện và thi trực tuyến **tương đương chức năng của Azota.vn** (không sao chép logo, tên, giao diện pixel-by-pixel, nội dung). Đây là dự án học tập, tải mục tiêu ~**100 người dùng**, chạy trên VPS sẵn có. **Bảo mật đầy đủ là yêu cầu cốt lõi**, không phải việc làm sau.
+Xây website luyện và thi trực tuyến học thuật hoàn chỉnh dành cho giảng viên và học sinh. Đây là dự án học tập, tải mục tiêu ~**100 người dùng**, chạy trên VPS sẵn có. **Bảo mật đầy đủ là yêu cầu cốt lõi**, không phải việc làm sau.
 
 ## 2. Mục tiêu / Không mục tiêu / Phản mục tiêu
 **Mục tiêu (MVP)**
