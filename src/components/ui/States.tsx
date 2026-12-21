@@ -1,0 +1,60 @@
+import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
+import { Button } from "./Button";
+
+export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Đang tải dữ liệu">
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="h-14 w-full animate-pulse rounded border border-[#E4DDD0] bg-[#F2ECE1]/70"
+        />
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded border border-[#E4DDD0] bg-[#FFFDF9] px-6 py-12 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E]">
+        <Inbox className="h-5 w-5" strokeWidth={1.75} />
+      </div>
+      <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-[#57534E]">{description}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
+    </div>
+  );
+}
+
+export function ErrorState({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-col items-center justify-center rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-6 py-8 text-center"
+    >
+      <AlertCircle className="mb-2 h-6 w-6 text-[#B9382C]" strokeWidth={1.75} />
+      <p className="text-sm font-medium text-[#1A1918]">{message}</p>
+      {onRetry ? (
+        <Button variant="secondary" size="sm" onClick={onRetry} className="mt-4">
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
+          Thử lại
+        </Button>
+      ) : null}
+    </div>
+  );
+}

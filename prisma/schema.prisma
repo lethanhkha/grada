@@ -1,0 +1,375 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum ClassStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum MemberStatus {
+  PENDING
+  APPROVED
+  REMOVED
+}
+
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  ESSAY
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+}
+
+enum ResultVisibility {
+  IMMEDIATE
+  AFTER_CLOSE
+  NEVER
+}
+
+model User {
+  id            String        @id @default(cuid())
+  name          String
+  email         String        @unique
+  emailVerified Boolean       @default(false)
+  image         String?
+  role          Role          @default(STUDENT)
+  isLocked      Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  ownedClasses  Class[]       @relation("TeacherClasses")
+  memberships   ClassMember[]
+  questions     Question[]
+  exams         Exam[]
+  attempts      Attempt[]
+  gradesGiven   Grade[]       @relation("GraderGrades")
+  gradeEdits    GradeHistory[]
+  uploadedFiles UploadedAsset[]
+  auditLogs     AuditLog[]    @relation("ActorLogs")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Class {
+  id              String        @id @default(cuid())
+  ownerId         String
+  owner           User          @relation("TeacherClasses", fields: [ownerId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  joinCode        String        @unique
+  joinCodeExpires DateTime?
+  requireApproval Boolean       @default(false)
+  status          ClassStatus   @default(ACTIVE)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  members     ClassMember[]
+  assignments Assignment[]
+
+  @@index([ownerId])
+}
+
+model ClassMember {
+  id       String       @id @default(cuid())
+  classId  String
+  class    Class        @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status   MemberStatus @default(APPROVED)
+  joinedAt DateTime     @default(now())
+
+  @@unique([classId, userId])
+  @@index([userId])
+}
+
+model Question {
+  id          String       @id @default(cuid())
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  type        QuestionType
+  topic       String       @default("Tổng hợp")
+  difficulty  Difficulty   @default(MEDIUM)
+  contentHtml String
+  explanation String?
+  tags        String[]     @default([])
+  isArchived  Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  choices       Choice[]
+  examQuestions ExamQuestion[]
+  assets        UploadedAsset[]
+
+  @@index([ownerId, type, difficulty])
+}
+
+model Choice {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  content    String
+  isCorrect  Boolean  @default(false)
+  orderIndex Int
+
+  @@index([questionId])
+}
+
+model UploadedAsset {
+  id         String    @id @default(cuid())
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  questionId String?
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+  storedName String    @unique
+  mimeType   String
+  sizeBytes  Int
+  createdAt  DateTime  @default(now())
+
+  @@index([ownerId])
+  @@index([questionId])
+}
+
+model Exam {
+  id               String         @id @default(cuid())
+  ownerId          String
+  owner            User           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title            String
+  description      String?
+  shuffleQuestions Boolean        @default(false)
+  shuffleChoices   Boolean        @default(false)
+  isLocked         Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  questions ExamQuestion[]
+  revisions ExamRevision[]
+
+  @@index([ownerId])
+}
+
+model ExamQuestion {
+  id         String   @id @default(cuid())
+  examId     String
+  exam       Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  orderIndex Int
+  points     Float    @default(1)
+
+  @@unique([examId, orderIndex])
+  @@index([questionId])
+}
+
+model ExamRevision {
+  id               String             @id @default(cuid())
+  examId           String
+  exam             Exam               @relation(fields: [examId], references: [id], onDelete: Cascade)
+  revisionNumber   Int
+  title            String
+  shuffleQuestions Boolean
+  shuffleChoices   Boolean
+  totalPoints      Float
+  publishedAt      DateTime           @default(now())
+
+  questions   RevisionQuestion[]
+  assignments Assignment[]
+
+  @@unique([examId, revisionNumber])
+}
+
+model RevisionQuestion {
+  id          String           @id @default(cuid())
+  revisionId  String
+  revision    ExamRevision     @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  sourceId    String?
+  type        QuestionType
+  contentHtml String
+  explanation String?
+  points      Float
+  orderIndex  Int
+
+  choices RevisionChoice[]
+  answers Answer[]
+  grades  Grade[]
+
+  @@unique([revisionId, orderIndex])
+}
+
+model RevisionChoice {
+  id                 String           @id @default(cuid())
+  revisionQuestionId String
+  revisionQuestion   RevisionQuestion @relation(fields: [revisionQuestionId], references: [id], onDelete: Cascade)
+  content            String
+  isCorrect          Boolean
+  orderIndex         Int
+
+  @@index([revisionQuestionId])
+}
+
+model Assignment {
+  id               String           @id @default(cuid())
+  classId          String
+  class            Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  revisionId       String
+  revision         ExamRevision     @relation(fields: [revisionId], references: [id], onDelete: Restrict)
+  title            String
+  openAt           DateTime
+  closeAt          DateTime
+  durationMinutes  Int
+  maxAttempts      Int              @default(1)
+  allowLate        Boolean          @default(false)
+  resultVisibility ResultVisibility @default(IMMEDIATE)
+  createdAt        DateTime         @default(now())
+
+  attempts Attempt[]
+
+  @@index([classId, openAt, closeAt])
+}
+
+model Attempt {
+  id            String        @id @default(cuid())
+  assignmentId  String
+  assignment    Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attemptNumber Int
+  startedAt     DateTime      @default(now())
+  deadlineAt    DateTime
+  submittedAt   DateTime?
+  status        AttemptStatus @default(IN_PROGRESS)
+  shuffleSeed   String
+  autoScore     Float?
+  manualScore   Float?
+  totalScore    Float?
+
+  answers Answer[]
+  grades  Grade[]
+
+  @@unique([assignmentId, studentId, attemptNumber])
+  @@index([studentId, status])
+}
+
+model Answer {
+  id                 String           @id @default(cuid())
+  attemptId          String
+  attempt            Attempt          @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  revisionQuestionId String
+  revisionQuestion   RevisionQuestion @relation(fields: [revisionQuestionId], references: [id], onDelete: Cascade)
+  selectedChoiceIds  String[]         @default([])
+  essayText          String?
+  flagged            Boolean          @default(false)
+  savedAt            DateTime         @default(now())
+
+  @@unique([attemptId, revisionQuestionId])
+}
+
+model Grade {
+  id                 String           @id @default(cuid())
+  attemptId          String
+  attempt            Attempt          @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  revisionQuestionId String
+  revisionQuestion   RevisionQuestion @relation(fields: [revisionQuestionId], references: [id], onDelete: Cascade)
+  score              Float
+  feedback           String?
+  graderId           String
+  grader             User             @relation("GraderGrades", fields: [graderId], references: [id], onDelete: Restrict)
+  updatedAt          DateTime         @updatedAt
+
+  history GradeHistory[]
+
+  @@unique([attemptId, revisionQuestionId])
+}
+
+model GradeHistory {
+  id        String   @id @default(cuid())
+  gradeId   String
+  grade     Grade    @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  oldScore  Float?
+  newScore  Float
+  oldNote   String?
+  newNote   String?
+  editorId  String
+  editor    User     @relation(fields: [editorId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+
+  @@index([gradeId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("ActorLogs", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String
+  metadata  Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
