@@ -169,7 +169,7 @@ export async function importDocxToDraft(principal: Principal, file: File) {
     const explanation = q.explanation ? sanitizeQuestionHtml(q.explanation) : "";
     const choices = q.choices.map((c) => ({
       ...c,
-      content: sanitizeQuestionHtml(c.content),
+      content: /<img\b/i.test(c.content) ? sanitizeQuestionHtml(c.content) : c.content,
     }));
     const next: DraftQuestion = {
       ...q,

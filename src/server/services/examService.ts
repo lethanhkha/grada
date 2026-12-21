@@ -2,7 +2,7 @@ import { Difficulty, QuestionType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Principal } from "@/server/access/guards";
 import { AppError } from "@/server/http/errors";
-import { sanitizeQuestionHtml } from "@/server/lib/sanitize";
+import { sanitizeQuestionHtml, sanitizeChoiceContent } from "@/server/lib/sanitize";
 
 export const examService = {
   async listExams(principal: Principal) {
@@ -333,7 +333,7 @@ export const examService = {
                 ? undefined
                 : {
                     create: item.choices.map((c, cIdx) => ({
-                      content: sanitizeQuestionHtml(c.content),
+                      content: sanitizeChoiceContent(c.content),
                       isCorrect: c.isCorrect,
                       orderIndex: cIdx,
                     })),

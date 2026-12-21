@@ -9,6 +9,7 @@ import {
   serializeDraftToText,
 } from "@/lib/exam-parser";
 import { resolveOAuthDefaultRole } from "@/server/auth/auth";
+import { sanitizeChoiceContent } from "@/server/lib/sanitize";
 
 describe("Google OAuth Default Role", () => {
   it("luôn mặc định là STUDENT cho tài khoản Google mới", () => {
@@ -152,5 +153,27 @@ B. Phương án B
     const roundTrip = serializeDraftToText(result.questions);
     expect(roundTrip).toContain("Câu 1:");
     expect(roundTrip).toContain("Câu 5:");
+  });
+
+  it("không báo trống khi đáp án là thẻ HTML/code như <script>, <a>, <b>, <h1>", () => {
+    const raw = `
+Câu 1: Inside which HTML element do we put the JavaScript?
+A. <javascript>
+B. <scripting>
+*C. <script>
+D. <js>
+
+Câu 2: Choose the correct HTML element to define important text.
+A. <a>
+B. <i>
+*C. <b>
+D. <h1>
+`;
+    const result = parseExamText(raw);
+    expect(result.questions).toHaveLength(2);
+    expect(result.questions[0].warnings).toEqual([]);
+    expect(result.questions[1].warnings).toEqual([]);
+    expect(sanitizeChoiceContent("<script>")).toBe("&lt;script&gt;");
+    expect(sanitizeChoiceContent("<b>")).toBe("&lt;b&gt;");
   });
 });

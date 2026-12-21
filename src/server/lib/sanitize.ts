@@ -32,6 +32,22 @@ export function sanitizeQuestionHtml(html: string): string {
     allowedSchemesByTag: {
       img: ["http", "https", "data"],
     },
-    disallowedTagsMode: "discard",
+    disallowedTagsMode: "recursiveEscape",
   });
+}
+
+/**
+ * Sanitize choice content while preserving literal HTML/code snippets like `<script>`, `<a>`, `<b>`, `<h1>`
+ * by escaping `<` and `>` outside of safe `<img ...>` tags.
+ */
+export function sanitizeChoiceContent(raw: string): string {
+  const parts = raw.split(/(<img\b[^>]*>)/gi);
+  return parts
+    .map((part) => {
+      if (/^<img\b/i.test(part)) {
+        return sanitizeQuestionHtml(part);
+      }
+      return part.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    })
+    .join("");
 }

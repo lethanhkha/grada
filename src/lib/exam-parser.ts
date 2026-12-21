@@ -48,6 +48,17 @@ export function stripHtmlToPlainText(html: string): string {
     .trim();
 }
 
+export function isBlankChoiceContent(content: string): boolean {
+  if (/<img\b[^>]*src=/i.test(content)) return false;
+  const cleaned = content
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?(?:p|div|span)\b[^>]*>/gi, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.length === 0;
+}
+
 export function validateDraftQuestion(q: Pick<DraftQuestion, "type" | "contentHtml" | "choices" | "points">): string[] {
   const warnings: string[] = [];
   const plainStem = stripHtmlToPlainText(q.contentHtml);
@@ -69,9 +80,7 @@ export function validateDraftQuestion(q: Pick<DraftQuestion, "type" | "contentHt
     return warnings;
   }
 
-  const emptyChoices = q.choices.filter(
-    (c) => !stripHtmlToPlainText(c.content) && !/<img\b[^>]*src=/i.test(c.content)
-  );
+  const emptyChoices = q.choices.filter((c) => isBlankChoiceContent(c.content));
   if (emptyChoices.length > 0) {
     warnings.push("Có phương án trả lời đang bị trống.");
   }

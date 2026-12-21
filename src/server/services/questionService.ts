@@ -1,7 +1,7 @@
 import { Difficulty, QuestionType, Role } from "@prisma/client";
 import type { Principal } from "@/server/access/guards";
 import { AppError } from "@/server/http/errors";
-import { sanitizeQuestionHtml } from "@/server/lib/sanitize";
+import { sanitizeQuestionHtml, sanitizeChoiceContent } from "@/server/lib/sanitize";
 import { questionRepository } from "@/server/repositories/questionRepository";
 import { prisma } from "@/lib/prisma";
 
@@ -56,7 +56,7 @@ export const questionService = {
         input.type === "ESSAY"
           ? []
           : input.choices.map((c) => ({
-              content: sanitizeQuestionHtml(c.content),
+              content: sanitizeChoiceContent(c.content),
               isCorrect: c.isCorrect,
             })),
     });
@@ -90,7 +90,7 @@ export const questionService = {
         input.type === "ESSAY"
           ? []
           : input.choices.map((c) => ({
-              content: sanitizeQuestionHtml(c.content),
+              content: sanitizeChoiceContent(c.content),
               isCorrect: c.isCorrect,
             })),
     });
