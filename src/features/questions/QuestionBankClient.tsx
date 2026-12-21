@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ImagePlus, Plus, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { PenLine, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { MathContent } from "@/components/ui/MathContent";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { VisualQuestionCard } from "@/features/exams/VisualQuestionCard";
+import { createDraftId, validateDraftQuestion, type DraftQuestion } from "@/lib/exam-parser";
 
 type ChoiceItem = {
   id?: string;
@@ -56,19 +58,23 @@ export function QuestionBankClient({
   const [diffFilter, setDiffFilter] = React.useState("");
 
   const [modalOpen, setModalOpen] = React.useState(false);
-  const [qType, setQType] = React.useState<QuestionItem["type"]>("SINGLE_CHOICE");
-  const [topic, setTopic] = React.useState("Vật lý đại cương");
-  const [difficulty, setDifficulty] = React.useState<QuestionItem["difficulty"]>("MEDIUM");
-  const [contentHtml, setContentHtml] = React.useState("");
-  const [explanation, setExplanation] = React.useState("");
-  const [choices, setChoices] = React.useState<ChoiceItem[]>([
-    { content: "", isCorrect: true },
-    { content: "", isCorrect: false },
-    { content: "", isCorrect: false },
-    { content: "", isCorrect: false },
-  ]);
+  const [draftQuestion, setDraftQuestion] = React.useState<DraftQuestion>(() => ({
+    clientId: createDraftId("bank"),
+    type: "SINGLE_CHOICE",
+    topic: "Tổng hợp",
+    difficulty: "MEDIUM",
+    contentHtml: "",
+    explanation: "",
+    points: 1,
+    choices: [
+      { id: createDraftId("c"), content: "", isCorrect: true },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+    ],
+    warnings: [],
+  }));
   const [saving, setSaving] = React.useState(false);
-  const [uploading, setUploading] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const load = React.useCallback(async () => {
@@ -97,50 +103,35 @@ export function QuestionBankClient({
     load();
   }, [load]);
 
-  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
+  const resetDraftQuestion = () => {
+    setDraftQuestion({
+      clientId: createDraftId("bank"),
+      type: "SINGLE_CHOICE",
+      topic: "Tổng hợp",
+      difficulty: "MEDIUM",
+      contentHtml: "",
+      explanation: "",
+      points: 1,
+      choices: [
+        { id: createDraftId("c"), content: "", isCorrect: true },
+        { id: createDraftId("c"), content: "", isCorrect: false },
+        { id: createDraftId("c"), content: "", isCorrect: false },
+        { id: createDraftId("c"), content: "", isCorrect: false },
+      ],
+      warnings: [],
+    });
     setFormError(null);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/v1/uploads", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        setFormError(data?.error?.message || "Tải ảnh thất bại.");
-        return;
-      }
-      setContentHtml((prev) => `${prev}\n<p><img src="${data.asset.url}" alt="Hình minh họa" /></p>`);
-    } catch {
-      setFormError("Lỗi khi tải ảnh.");
-    } finally {
-      setUploading(false);
-      e.target.value = "";
-    }
-  };
-
-  const handleTypeChange = (nextType: QuestionItem["type"]) => {
-    setQType(nextType);
-    if (nextType === "TRUE_FALSE") {
-      setChoices([
-        { content: "Đúng", isCorrect: true },
-        { content: "Sai", isCorrect: false },
-      ]);
-    } else if (nextType === "ESSAY") {
-      setChoices([]);
-    } else if (choices.length < 2) {
-      setChoices([
-        { content: "", isCorrect: true },
-        { content: "", isCorrect: false },
-        { content: "", isCorrect: false },
-        { content: "", isCorrect: false },
-      ]);
-    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    const warnings = validateDraftQuestion(draftQuestion);
+    if (warnings.length > 0) {
+      setDraftQuestion((prev) => ({ ...prev, warnings }));
+      setFormError(warnings.join(" "));
+      return;
+    }
+
     setSaving(true);
     setFormError(null);
     try {
@@ -148,13 +139,19 @@ export function QuestionBankClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          type: qType,
-          topic,
-          difficulty,
-          contentHtml,
-          explanation: explanation || undefined,
+          type: draftQuestion.type,
+          topic: draftQuestion.topic.trim() || "Tổng hợp",
+          difficulty: draftQuestion.difficulty,
+          contentHtml: draftQuestion.contentHtml,
+          explanation: draftQuestion.explanation || undefined,
           tags: [],
-          choices: qType === "ESSAY" ? [] : choices,
+          choices:
+            draftQuestion.type === "ESSAY"
+              ? []
+              : draftQuestion.choices.map((c) => ({
+                  content: c.content,
+                  isCorrect: c.isCorrect,
+                })),
         }),
       });
       const data = await res.json();
@@ -163,8 +160,7 @@ export function QuestionBankClient({
         return;
       }
       setModalOpen(false);
-      setContentHtml("");
-      setExplanation("");
+      resetDraftQuestion();
       load();
     } catch {
       setFormError("Lỗi kết nối máy chủ.");
@@ -190,10 +186,26 @@ export function QuestionBankClient({
             hỏi chuẩn.
           </p>
         </div>
-        <Button onClick={() => setModalOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Thêm câu hỏi
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!selectable ? (
+            <Link
+              href="/teacher/exams/new"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+            >
+              <PenLine className="h-4 w-4" />
+              Soạn đề trực quan →
+            </Link>
+          ) : null}
+          <Button
+            onClick={() => {
+              resetDraftQuestion();
+              setModalOpen(true);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            Soạn câu hỏi trực quan
+          </Button>
+        </div>
       </div>
 
       {/* Bộ lọc */}
@@ -289,126 +301,26 @@ export function QuestionBankClient({
         </div>
       )}
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Thêm câu hỏi mới">
-        <form onSubmit={handleCreate} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#1A1918]">Loại câu hỏi</label>
-              <select
-                value={qType}
-                onChange={(e) => handleTypeChange(e.target.value as QuestionItem["type"])}
-                className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-sm"
-              >
-                <option value="SINGLE_CHOICE">1 đáp án</option>
-                <option value="MULTIPLE_CHOICE">Nhiều đáp án</option>
-                <option value="TRUE_FALSE">Đúng / Sai</option>
-                <option value="ESSAY">Tự luận</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#1A1918]">Độ khó</label>
-              <select
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value as QuestionItem["difficulty"])}
-                className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-sm"
-              >
-                <option value="EASY">Dễ</option>
-                <option value="MEDIUM">Trung bình</option>
-                <option value="HARD">Khó</option>
-              </select>
-            </div>
-          </div>
-
-          <Input
-            label="Chủ đề / Chương"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            required
-          />
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-medium text-[#1A1918]">
-                Nội dung câu hỏi (hỗ trợ $LaTeX$)
-              </label>
-              <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline">
-                <ImagePlus className="h-3.5 w-3.5" />
-                {uploading ? "Đang tải..." : "Chèn ảnh"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handleUploadImage}
-                  className="hidden"
-                />
-              </label>
-            </div>
-            <textarea
-              rows={3}
-              value={contentHtml}
-              onChange={(e) => setContentHtml(e.target.value)}
-              placeholder="Ví dụ: Tính chu kỳ con lắc đơn $T = 2\pi\sqrt{l/g}$..."
-              required
-              className="w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
-            />
-          </div>
-
-          {qType !== "ESSAY" ? (
-            <div className="space-y-2">
-              <span className="block text-xs font-medium text-[#1A1918]">Các phương án</span>
-              {choices.map((c, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <input
-                    type={qType === "MULTIPLE_CHOICE" ? "checkbox" : "radio"}
-                    name="correctChoice"
-                    checked={c.isCorrect}
-                    onChange={() => {
-                      if (qType === "MULTIPLE_CHOICE") {
-                        setChoices((prev) =>
-                          prev.map((item, i) =>
-                            i === idx ? { ...item, isCorrect: !item.isCorrect } : item
-                          )
-                        );
-                      } else {
-                        setChoices((prev) =>
-                          prev.map((item, i) => ({ ...item, isCorrect: i === idx }))
-                        );
-                      }
-                    }}
-                    className="h-4 w-4 accent-[#0F3D3E]"
-                  />
-                  <input
-                    type="text"
-                    value={c.content}
-                    onChange={(e) =>
-                      setChoices((prev) =>
-                        prev.map((item, i) =>
-                          i === idx ? { ...item, content: e.target.value } : item
-                        )
-                      )
-                    }
-                    placeholder={`Phương án ${String.fromCharCode(65 + idx)}`}
-                    required
-                    className="h-9 flex-1 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-sm"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : null}
-
-          <Input
-            label="Giải thích đáp án (tùy chọn)"
-            value={explanation}
-            onChange={(e) => setExplanation(e.target.value)}
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Soạn câu hỏi trực quan">
+        <form onSubmit={handleCreate} className="max-h-[78vh] space-y-4 overflow-y-auto pr-1">
+          <VisualQuestionCard
+            question={draftQuestion}
+            index={0}
+            total={1}
+            showReorder={false}
+            showPoints={false}
+            showTopicAndDifficulty
+            onChange={(next) => setDraftQuestion(next)}
           />
 
           {formError ? <p className="text-xs text-[#B9382C]">{formError}</p> : null}
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>
               Hủy
             </Button>
             <Button type="submit" disabled={saving}>
-              {saving ? "Đang lưu..." : "Lưu câu hỏi"}
+              {saving ? "Đang lưu..." : "Lưu vào Ngân hàng"}
             </Button>
           </div>
         </form>

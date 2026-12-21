@@ -1,7 +1,8 @@
-import { Role } from "@prisma/client";
+import { Difficulty, QuestionType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Principal } from "@/server/access/guards";
 import { AppError } from "@/server/http/errors";
+import { sanitizeQuestionHtml } from "@/server/lib/sanitize";
 
 export const examService = {
   async listExams(principal: Principal) {
@@ -251,6 +252,161 @@ export const examService = {
           })),
         },
       },
+    });
+  },
+
+  async composeExam(
+    principal: Principal,
+    input: {
+      title: string;
+      description?: string;
+      shuffleQuestions: boolean;
+      shuffleChoices: boolean;
+      publishNow: boolean;
+      questions: Array<{
+        questionId?: string;
+        type: QuestionType;
+        topic: string;
+        difficulty: Difficulty;
+        contentHtml: string;
+        explanation?: string;
+        points: number;
+        choices: Array<{ content: string; isCorrect: boolean }>;
+      }>;
+    }
+  ) {
+    if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
+      throw new AppError("FORBIDDEN", "Chỉ giảng viên mới được tạo đề thi.", 403);
+    }
+
+    return prisma.$transaction(async (tx) => {
+      const existingIds = Array.from(
+        new Set(input.questions.map((q) => q.questionId).filter((id): id is string => Boolean(id)))
+      );
+      if (existingIds.length > 0) {
+        const ownedCount = await tx.question.count({
+          where: { id: { in: existingIds }, ownerId: principal.id, isArchived: false },
+        });
+        if (ownedCount !== existingIds.length) {
+          throw new AppError("FORBIDDEN", "Một số câu hỏi không thuộc ngân hàng của bạn.", 403);
+        }
+      }
+
+      const newQuestionsCount = input.questions.filter((q) => !q.questionId).length;
+      if (newQuestionsCount > 0) {
+        const currentTotal = await tx.question.count({
+          where: { ownerId: principal.id, isArchived: false },
+        });
+        if (currentTotal + newQuestionsCount > 2000) {
+          throw new AppError(
+            "CONFLICT",
+            "Ngân hàng câu hỏi vượt quá giới hạn tối đa 2000 câu.",
+            409
+          );
+        }
+      }
+
+      const resolvedItems: Array<{ questionId: string; points: number; orderIndex: number }> = [];
+
+      for (let idx = 0; idx < input.questions.length; idx += 1) {
+        const item = input.questions[idx];
+        if (item.questionId) {
+          resolvedItems.push({
+            questionId: item.questionId,
+            points: item.points,
+            orderIndex: idx,
+          });
+          continue;
+        }
+
+        const createdQuestion = await tx.question.create({
+          data: {
+            ownerId: principal.id,
+            type: item.type,
+            topic: item.topic || input.title,
+            difficulty: item.difficulty,
+            contentHtml: sanitizeQuestionHtml(item.contentHtml),
+            explanation: item.explanation ? sanitizeQuestionHtml(item.explanation) : undefined,
+            tags: [],
+            choices:
+              item.type === "ESSAY"
+                ? undefined
+                : {
+                    create: item.choices.map((c, cIdx) => ({
+                      content: sanitizeQuestionHtml(c.content),
+                      isCorrect: c.isCorrect,
+                      orderIndex: cIdx,
+                    })),
+                  },
+          },
+          select: { id: true },
+        });
+
+        resolvedItems.push({
+          questionId: createdQuestion.id,
+          points: item.points,
+          orderIndex: idx,
+        });
+      }
+
+      const createdExam = await tx.exam.create({
+        data: {
+          ownerId: principal.id,
+          title: input.title,
+          description: input.description,
+          shuffleQuestions: input.shuffleQuestions,
+          shuffleChoices: input.shuffleChoices,
+          isLocked: input.publishNow,
+          questions: {
+            create: resolvedItems,
+          },
+        },
+        include: {
+          questions: {
+            orderBy: { orderIndex: "asc" },
+            include: {
+              question: {
+                include: { choices: { orderBy: { orderIndex: "asc" } } },
+              },
+            },
+          },
+        },
+      });
+
+      if (!input.publishNow) {
+        return { exam: createdExam, revision: null };
+      }
+
+      const totalPoints = createdExam.questions.reduce((acc, q) => acc + q.points, 0);
+      const revision = await tx.examRevision.create({
+        data: {
+          examId: createdExam.id,
+          revisionNumber: 1,
+          title: createdExam.title,
+          shuffleQuestions: createdExam.shuffleQuestions,
+          shuffleChoices: createdExam.shuffleChoices,
+          totalPoints,
+          questions: {
+            create: createdExam.questions.map((eq, idx) => ({
+              sourceId: eq.questionId,
+              type: eq.question.type,
+              contentHtml: eq.question.contentHtml,
+              explanation: eq.question.explanation,
+              points: eq.points,
+              orderIndex: idx,
+              choices: {
+                create: eq.question.choices.map((c, cIdx) => ({
+                  content: c.content,
+                  isCorrect: c.isCorrect,
+                  orderIndex: cIdx,
+                })),
+              },
+            })),
+          },
+        },
+      });
+
+      return { exam: createdExam, revision };
     });
   },
 };

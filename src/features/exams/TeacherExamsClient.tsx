@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { CopyPlus, Lock, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { CopyPlus, FileText, FileUp, Lock, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
-import { QuestionBankClient, type QuestionItem } from "@/features/questions/QuestionBankClient";
 
 type ExamSummary = {
   id: string;
@@ -31,16 +31,6 @@ export function TeacherExamsClient() {
   const [classes, setClasses] = React.useState<ClassOption[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-
-  const [builderOpen, setBuilderOpen] = React.useState(false);
-  const [title, setTitle] = React.useState("");
-  const [shuffleQuestions, setShuffleQuestions] = React.useState(true);
-  const [shuffleChoices, setShuffleChoices] = React.useState(true);
-  const [selectedItems, setSelectedItems] = React.useState<
-    Array<{ question: QuestionItem; points: number }>
-  >([]);
-  const [savingExam, setSavingExam] = React.useState(false);
-  const [builderError, setBuilderError] = React.useState<string | null>(null);
 
   const [assignModal, setAssignModal] = React.useState<{
     revisionId: string;
@@ -85,65 +75,6 @@ export function TeacherExamsClient() {
   React.useEffect(() => {
     load();
   }, [load]);
-
-  const toggleSelectQuestion = (q: QuestionItem) => {
-    setSelectedItems((prev) => {
-      const exists = prev.some((i) => i.question.id === q.id);
-      if (exists) return prev.filter((i) => i.question.id !== q.id);
-      return [...prev, { question: q, points: 1 }];
-    });
-  };
-
-  const totalPoints = selectedItems.reduce((acc, i) => acc + (Number(i.points) || 0), 0);
-
-  const handleSaveAndPublish = async (publishNow: boolean) => {
-    setBuilderError(null);
-    if (!title.trim() || selectedItems.length === 0) {
-      setBuilderError("Vui lòng nhập tên đề thi và chọn ít nhất 1 câu hỏi.");
-      return;
-    }
-    setSavingExam(true);
-    try {
-      const createRes = await fetch("/api/v1/exams", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          shuffleQuestions,
-          shuffleChoices,
-          items: selectedItems.map((i) => ({
-            questionId: i.question.id,
-            points: Number(i.points) || 1,
-          })),
-        }),
-      });
-      const createData = await createRes.json();
-      if (!createRes.ok) {
-        setBuilderError(createData?.error?.message || "Không thể tạo đề thi.");
-        return;
-      }
-
-      if (publishNow) {
-        const pubRes = await fetch(`/api/v1/exams/${createData.exam.id}/publish`, {
-          method: "POST",
-        });
-        if (!pubRes.ok) {
-          const pubData = await pubRes.json();
-          setBuilderError(pubData?.error?.message || "Không thể xuất bản đề.");
-          return;
-        }
-      }
-
-      setBuilderOpen(false);
-      setTitle("");
-      setSelectedItems([]);
-      load();
-    } catch {
-      setBuilderError("Lỗi kết nối máy chủ.");
-    } finally {
-      setSavingExam(false);
-    }
-  };
 
   const handlePublishExisting = async (examId: string) => {
     const res = await fetch(`/api/v1/exams/${examId}/publish`, { method: "POST" });
@@ -203,121 +134,30 @@ export function TeacherExamsClient() {
             Đề đã xuất bản tạo phiên bản bất biến để bảo toàn điểm số các lượt thi.
           </p>
         </div>
-        <Button onClick={() => setBuilderOpen(!builderOpen)}>
-          <Plus className="h-4 w-4" />
-          {builderOpen ? "Đóng trình soạn đề" : "Soạn đề thi mới"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/teacher/exams/new?mode=docx"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+          >
+            <FileUp className="h-4 w-4" />
+            Tải file .docx
+          </Link>
+          <Link
+            href="/teacher/exams/new?mode=text"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+          >
+            <FileText className="h-4 w-4" />
+            Tự soạn
+          </Link>
+          <Link
+            href="/teacher/exams/new"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded bg-[#0F3D3E] px-4 text-sm font-medium text-[#FFFDF9] hover:bg-[#134E4F]"
+          >
+            <Plus className="h-4 w-4" />
+            Soạn đề thi mới
+          </Link>
+        </div>
       </div>
-
-      {builderOpen ? (
-        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <QuestionBankClient
-              selectable
-              selectedIds={selectedItems.map((i) => i.question.id)}
-              onToggleSelect={toggleSelectQuestion}
-            />
-          </div>
-
-          <div className="lg:col-span-5">
-            <div className="sticky top-6 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5 space-y-4">
-              <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
-                Tờ đề thi đang soạn
-              </h2>
-              <Input
-                label="Tên đề thi"
-                placeholder="Ví dụ: Đề kiểm tra giữa kỳ — Vật lý đại cương 1"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-
-              <div className="space-y-2 border-y border-[#E4DDD0] py-3 text-sm">
-                <label className="flex items-center justify-between">
-                  <span className="text-[#1A1918]">Trộn thứ tự câu hỏi</span>
-                  <input
-                    type="checkbox"
-                    checked={shuffleQuestions}
-                    onChange={(e) => setShuffleQuestions(e.target.checked)}
-                    className="h-4 w-4 accent-[#0F3D3E]"
-                  />
-                </label>
-                <label className="flex items-center justify-between">
-                  <span className="text-[#1A1918]">Trộn thứ tự đáp án</span>
-                  <input
-                    type="checkbox"
-                    checked={shuffleChoices}
-                    onChange={(e) => setShuffleChoices(e.target.checked)}
-                    className="h-4 w-4 accent-[#0F3D3E]"
-                  />
-                </label>
-              </div>
-
-              <div className="max-h-64 space-y-2 overflow-y-auto">
-                {selectedItems.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#8C857B]">
-                    Chọn câu hỏi ở cột bên trái để đưa vào đề.
-                  </p>
-                ) : (
-                  selectedItems.map((item, idx) => (
-                    <div
-                      key={item.question.id}
-                      className="flex items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-2 text-xs"
-                    >
-                      <span className="font-mono-num font-semibold text-[#0F3D3E]">
-                        Câu {idx + 1}
-                      </span>
-                      <span className="truncate flex-1 text-[#1A1918]">{item.question.topic}</span>
-                      <input
-                        type="number"
-                        step="0.25"
-                        min="0.25"
-                        value={item.points}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value) || 0.25;
-                          setSelectedItems((prev) =>
-                            prev.map((p, i) => (i === idx ? { ...p, points: val } : p))
-                          );
-                        }}
-                        className="font-mono-num h-7 w-16 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2 text-right"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => toggleSelectQuestion(item.question)}
-                        className="text-[#57534E] hover:text-[#B9382C]"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              <div className="flex items-center justify-between border-t border-[#E4DDD0] pt-3">
-                <span className="text-sm text-[#57534E]">Tổng điểm:</span>
-                <span className="font-mono-num text-lg font-semibold text-[#0F3D3E]">
-                  {totalPoints.toFixed(2)}
-                </span>
-              </div>
-
-              {builderError ? <p className="text-xs text-[#B9382C]">{builderError}</p> : null}
-
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="secondary"
-                  disabled={savingExam}
-                  onClick={() => handleSaveAndPublish(false)}
-                >
-                  Lưu nháp
-                </Button>
-                <Button disabled={savingExam} onClick={() => handleSaveAndPublish(true)}>
-                  <Sparkles className="h-4 w-4" />
-                  Xuất bản đề
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       <section className="space-y-3">
         <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">

@@ -1,0 +1,519 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Calculator,
+  FileText,
+  FileUp,
+  FolderPlus,
+  PenLine,
+  Plus,
+  Sparkles,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
+import {
+  createDraftId,
+  distributePointsEvenly,
+  serializeDraftToText,
+  validateDraftQuestion,
+  type DraftQuestion,
+} from "@/lib/exam-parser";
+import { QuestionBankClient, type QuestionItem } from "@/features/questions/QuestionBankClient";
+import { DocxUploadPane } from "@/features/exams/DocxUploadPane";
+import { TextExamEditor } from "@/features/exams/TextExamEditor";
+import { VisualQuestionCard } from "@/features/exams/VisualQuestionCard";
+
+type StudioMode = "visual" | "text" | "docx";
+
+function createBlankQuestion(topic = "Tổng hợp"): DraftQuestion {
+  const q: DraftQuestion = {
+    clientId: createDraftId("q"),
+    type: "SINGLE_CHOICE",
+    topic,
+    difficulty: "MEDIUM",
+    contentHtml: "",
+    explanation: "",
+    points: 1,
+    choices: [
+      { id: createDraftId("c"), content: "", isCorrect: true },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+      { id: createDraftId("c"), content: "", isCorrect: false },
+    ],
+    warnings: [],
+  };
+  q.warnings = validateDraftQuestion(q);
+  return q;
+}
+
+function ExamStudioInner() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialModeParam = searchParams.get("mode");
+  const initialMode: StudioMode =
+    initialModeParam === "docx" || initialModeParam === "text" ? initialModeParam : "visual";
+
+  const [mode, setMode] = React.useState<StudioMode>(initialMode);
+  const [title, setTitle] = React.useState("");
+  const [shuffleQuestions, setShuffleQuestions] = React.useState(true);
+  const [shuffleChoices, setShuffleChoices] = React.useState(true);
+  const [questions, setQuestions] = React.useState<DraftQuestion[]>(() => [createBlankQuestion()]);
+  const [textSeed, setTextSeed] = React.useState("");
+  const [importBanner, setImportBanner] = React.useState<string | null>(null);
+  const [bankModalOpen, setBankModalOpen] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+  const [saveError, setSaveError] = React.useState<string | null>(null);
+
+  const totalPoints = questions.reduce((acc, q) => acc + (Number(q.points) || 0), 0);
+  const invalidCount = questions.filter((q) => q.warnings.length > 0).length;
+
+  const handleSwitchMode = (nextMode: StudioMode) => {
+    if (nextMode === "text" && questions.some((q) => q.contentHtml.trim())) {
+      setTextSeed(serializeDraftToText(questions));
+    }
+    setMode(nextMode);
+  };
+
+  const handleDocxImported = (data: {
+    suggestedTitle: string;
+    questions: DraftQuestion[];
+    globalWarnings: string[];
+  }) => {
+    if (!title.trim() && data.suggestedTitle) {
+      setTitle(data.suggestedTitle);
+    }
+    if (data.questions.length > 0) {
+      setQuestions(data.questions);
+      const warnCount = data.questions.filter((q) => q.warnings.length > 0).length;
+      setImportBanner(
+        `Đã nhận diện ${data.questions.length} câu hỏi từ file Word.${
+          warnCount > 0 ? ` Có ${warnCount} câu cần bạn rà soát lại.` : ""
+        }${data.globalWarnings.length > 0 ? ` (${data.globalWarnings.join(" ")})` : ""}`
+      );
+      setMode("visual");
+    } else {
+      setImportBanner(
+        data.globalWarnings.join(" ") || "Không tìm thấy câu hỏi hợp lệ trong tệp .docx."
+      );
+    }
+  };
+
+  const handleTextApplied = (parsedQuestions: DraftQuestion[]) => {
+    setQuestions(parsedQuestions);
+    setImportBanner(`Đã chuyển ${parsedQuestions.length} câu hỏi sang chế độ Soạn trực quan.`);
+    setMode("visual");
+  };
+
+  const handleToggleFromBank = (q: QuestionItem) => {
+    setQuestions((prev) => {
+      const exists = prev.some((item) => item.questionId === q.id);
+      if (exists) {
+        return prev.filter((item) => item.questionId !== q.id);
+      }
+      const next: DraftQuestion = {
+        clientId: createDraftId("q"),
+        questionId: q.id,
+        type: q.type,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        contentHtml: q.contentHtml,
+        explanation: q.explanation ?? "",
+        points: 1,
+        choices: q.choices.map((c) => ({
+          id: c.id ?? createDraftId("c"),
+          content: c.content,
+          isCorrect: c.isCorrect,
+        })),
+        warnings: [],
+      };
+      next.warnings = validateDraftQuestion(next);
+      // Remove initial empty placeholder if user hasn't typed anything yet
+      const cleaned =
+        prev.length === 1 && !prev[0].questionId && !prev[0].contentHtml.trim() ? [] : prev;
+      return [...cleaned, next];
+    });
+  };
+
+  const handleSave = async (publishNow: boolean) => {
+    setSaveError(null);
+    if (title.trim().length < 2) {
+      setSaveError("Vui lòng nhập tên đề thi (tối thiểu 2 ký tự).");
+      return;
+    }
+    if (questions.length === 0) {
+      setSaveError("Đề thi cần ít nhất 1 câu hỏi.");
+      return;
+    }
+
+    const withWarnings = questions.map((q) => ({
+      ...q,
+      warnings: validateDraftQuestion(q),
+    }));
+    const badIndex = withWarnings.findIndex((q) => q.warnings.length > 0);
+    if (badIndex >= 0) {
+      setQuestions(withWarnings);
+      setMode("visual");
+      setSaveError(
+        `Câu ${badIndex + 1} chưa hợp lệ: ${withWarnings[badIndex].warnings.join(" ")}`
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/v1/exams/compose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          shuffleQuestions,
+          shuffleChoices,
+          publishNow,
+          questions: withWarnings.map((q) =>
+            q.questionId
+              ? {
+                  questionId: q.questionId,
+                  type: q.type,
+                  topic: q.topic || title.trim(),
+                  difficulty: q.difficulty,
+                  contentHtml: q.contentHtml,
+                  explanation: q.explanation || undefined,
+                  points: Number(q.points) || 1,
+                  choices: q.choices.map((c) => ({
+                    content: c.content,
+                    isCorrect: c.isCorrect,
+                  })),
+                }
+              : {
+                  type: q.type,
+                  topic: q.topic || title.trim(),
+                  difficulty: q.difficulty,
+                  contentHtml: q.contentHtml,
+                  explanation: q.explanation || undefined,
+                  points: Number(q.points) || 1,
+                  choices:
+                    q.type === "ESSAY"
+                      ? []
+                      : q.choices.map((c) => ({
+                          content: c.content,
+                          isCorrect: c.isCorrect,
+                        })),
+                }
+          ),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSaveError(data?.error?.message || "Không thể lưu đề thi.");
+        return;
+      }
+      router.push("/teacher/exams");
+      router.refresh();
+    } catch {
+      setSaveError("Lỗi kết nối máy chủ khi lưu đề thi.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Link
+            href="/teacher/exams"
+            className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#0F3D3E]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Quay lại Kho đề thi
+          </Link>
+          <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+            Studio Soạn Đề Thi
+          </h1>
+          <p className="mt-1 text-sm text-[#57534E]">
+            Hỗ trợ nhập từ file Word (.docx), tự soạn nhanh bằng văn bản, hoặc soạn trực quan trên giấy thi.
+          </p>
+        </div>
+      </div>
+
+      {/* 3 Mode Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[#E4DDD0] pb-3">
+        {(
+          [
+            { id: "visual", label: "Soạn trực quan", icon: PenLine },
+            { id: "text", label: "Tự soạn (Trình soạn thảo)", icon: FileText },
+            { id: "docx", label: "Tải file Word (.docx)", icon: FileUp },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const active = mode === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => handleSwitchMode(tab.id)}
+              className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+                active
+                  ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
+                  : "border-[#E4DDD0] bg-[#FFFDF9] text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#1A1918]"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {importBanner ? (
+        <div className="flex items-center justify-between gap-3 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-4 py-2.5 text-xs text-[#0F3D3E]">
+          <span>{importBanner}</span>
+          <button
+            type="button"
+            onClick={() => setImportBanner(null)}
+            className="font-semibold hover:underline cursor-pointer"
+          >
+            Đóng
+          </button>
+        </div>
+      ) : null}
+
+      {mode === "docx" ? (
+        <DocxUploadPane onImported={handleDocxImported} />
+      ) : mode === "text" ? (
+        <TextExamEditor
+          initialText={textSeed}
+          defaultTopic={title.trim() || "Tổng hợp"}
+          onApplyToVisual={handleTextApplied}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left: Visual Question Cards */}
+          <div className="space-y-4 lg:col-span-8">
+            {questions.map((q, idx) => (
+              <VisualQuestionCard
+                key={q.clientId}
+                question={q}
+                index={idx}
+                total={questions.length}
+                onChange={(next) =>
+                  setQuestions((prev) => prev.map((item, i) => (i === idx ? next : item)))
+                }
+                onMoveUp={() => {
+                  if (idx === 0) return;
+                  setQuestions((prev) => {
+                    const copy = [...prev];
+                    [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                    return copy;
+                  });
+                }}
+                onMoveDown={() => {
+                  if (idx === questions.length - 1) return;
+                  setQuestions((prev) => {
+                    const copy = [...prev];
+                    [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+                    return copy;
+                  });
+                }}
+                onDuplicate={() => {
+                  const cloned: DraftQuestion = {
+                    ...q,
+                    clientId: createDraftId("q"),
+                    questionId: undefined,
+                    choices: q.choices.map((c) => ({ ...c, id: createDraftId("c") })),
+                  };
+                  setQuestions((prev) => [
+                    ...prev.slice(0, idx + 1),
+                    cloned,
+                    ...prev.slice(idx + 1),
+                  ]);
+                }}
+                onRemove={() => {
+                  if (questions.length <= 1) return;
+                  setQuestions((prev) => prev.filter((_, i) => i !== idx));
+                }}
+              />
+            ))}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() =>
+                  setQuestions((prev) => [
+                    ...prev,
+                    createBlankQuestion(title.trim() || "Tổng hợp"),
+                  ])
+                }
+              >
+                <Plus className="h-4 w-4" />
+                Thêm câu hỏi mới
+              </Button>
+
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setBankModalOpen(true)}
+              >
+                <FolderPlus className="h-4 w-4" />
+                Chèn từ Ngân hàng câu hỏi
+              </Button>
+            </div>
+          </div>
+
+          {/* Right: Sticky Control & OMR Navigator */}
+          <aside className="lg:col-span-4">
+            <div className="sticky top-6 space-y-4 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
+              <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+                Cấu hình tờ đề thi
+              </h2>
+
+              <Input
+                label="Tên đề thi"
+                placeholder="Ví dụ: Đề kiểm tra giữa kỳ — Toán 12"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+
+              <div className="space-y-2 border-y border-[#E4DDD0] py-3 text-sm">
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-[#1A1918]">Trộn thứ tự câu hỏi</span>
+                  <input
+                    type="checkbox"
+                    checked={shuffleQuestions}
+                    onChange={(e) => setShuffleQuestions(e.target.checked)}
+                    className="h-4 w-4 accent-[#0F3D3E]"
+                  />
+                </label>
+                <label className="flex items-center justify-between cursor-pointer">
+                  <span className="text-[#1A1918]">Trộn thứ tự đáp án</span>
+                  <input
+                    type="checkbox"
+                    checked={shuffleChoices}
+                    onChange={(e) => setShuffleChoices(e.target.checked)}
+                    className="h-4 w-4 accent-[#0F3D3E]"
+                  />
+                </label>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#57534E]">
+                    Mục lục câu hỏi ({questions.length} câu)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuestions((prev) => distributePointsEvenly(prev, 10))}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline cursor-pointer"
+                  >
+                    <Calculator className="h-3.5 w-3.5" />
+                    Chia đều thang 10đ
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-6 gap-1.5">
+                  {questions.map((q, idx) => {
+                    const hasWarn = q.warnings.length > 0;
+                    return (
+                      <button
+                        key={q.clientId}
+                        type="button"
+                        onClick={() => {
+                          document
+                            .getElementById(`studio-q-${q.clientId}`)
+                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }}
+                        className={`font-mono-num h-8 rounded border text-xs font-semibold transition-colors cursor-pointer ${
+                          hasWarn
+                            ? "border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
+                            : "border-[#0F3D3E]/40 bg-[#E6F0EF] text-[#0F3D3E] hover:bg-[#0F3D3E] hover:text-[#FFFDF9]"
+                        }`}
+                      >
+                        {idx + 1}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[#E4DDD0] pt-3">
+                <div>
+                  <p className="text-xs text-[#57534E]">Tổng điểm đề thi</p>
+                  {invalidCount > 0 ? (
+                    <p className="text-[11px] font-medium text-[#B9382C]">
+                      Còn {invalidCount} câu cần hoàn thiện
+                    </p>
+                  ) : null}
+                </div>
+                <span className="font-mono-num text-xl font-semibold text-[#0F3D3E]">
+                  {totalPoints.toFixed(2)}
+                </span>
+              </div>
+
+              {saveError ? (
+                <div
+                  role="alert"
+                  className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+                >
+                  {saveError}
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={() => handleSave(false)}
+                >
+                  Lưu nháp
+                </Button>
+                <Button type="button" disabled={saving} onClick={() => handleSave(true)}>
+                  <Sparkles className="h-4 w-4" />
+                  {saving ? "Đang lưu..." : "Xuất bản đề"}
+                </Button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <Modal
+        open={bankModalOpen}
+        onClose={() => setBankModalOpen(false)}
+        title="Chọn câu hỏi từ Ngân hàng"
+      >
+        <div className="max-h-[75vh] overflow-y-auto pr-1">
+          <QuestionBankClient
+            selectable
+            selectedIds={questions
+              .map((q) => q.questionId)
+              .filter((id): id is string => Boolean(id))}
+            onToggleSelect={handleToggleFromBank}
+          />
+        </div>
+      </Modal>
+    </div>
+  );
+}
+
+export function ExamStudioClient() {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+          Đang khởi tạo Studio soạn đề...
+        </div>
+      }
+    >
+      <ExamStudioInner />
+    </React.Suspense>
+  );
+}
