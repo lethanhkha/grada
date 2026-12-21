@@ -1,6 +1,7 @@
 import { Difficulty, QuestionType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Principal } from "@/server/access/guards";
+import { writeAuditLog } from "@/server/audit/auditLog";
 import { AppError } from "@/server/http/errors";
 import { sanitizeQuestionHtml, sanitizeChoiceContent } from "@/server/lib/sanitize";
 
@@ -9,14 +10,13 @@ export const examService = {
     if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
       throw new AppError("FORBIDDEN", "Chỉ giảng viên mới quản lý đề thi.", 403);
     }
-    return prisma.exam.findMany({
+    const exams = await prisma.exam.findMany({
       where: { ownerId: principal.id },
       orderBy: { updatedAt: "desc" },
       include: {
         _count: { select: { questions: true, revisions: true } },
         revisions: {
           orderBy: { revisionNumber: "desc" },
-          take: 1,
           select: {
             id: true,
             revisionNumber: true,
@@ -24,7 +24,6 @@ export const examService = {
             publishedAt: true,
             assignments: {
               orderBy: { createdAt: "desc" },
-              take: 3,
               select: {
                 id: true,
                 title: true,
@@ -33,11 +32,38 @@ export const examService = {
                 maxAttempts: true,
                 durationMinutes: true,
                 classId: true,
+                _count: { select: { attempts: true } },
               },
             },
           },
         },
       },
+    });
+
+    return exams.map((exam) => {
+      const assignmentCount = exam.revisions.reduce(
+        (acc, rev) => acc + rev.assignments.length,
+        0
+      );
+      const attemptCount = exam.revisions.reduce(
+        (acc, rev) =>
+          acc + rev.assignments.reduce((sum, a) => sum + a._count.attempts, 0),
+        0
+      );
+      const latestRev = exam.revisions[0];
+      return {
+        ...exam,
+        assignmentCount,
+        attemptCount,
+        revisions: latestRev
+          ? [
+              {
+                ...latestRev,
+                assignments: latestRev.assignments.slice(0, 3),
+              },
+            ]
+          : [],
+      };
     });
   },
 
@@ -428,32 +454,89 @@ export const examService = {
     });
   },
 
-  async deleteExam(principal: Principal, examId: string) {
+  async deleteExam(principal: Principal, examId: string, options?: { force?: boolean }) {
     if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
       throw new AppError("FORBIDDEN", "Không có quyền xóa đề thi.", 403);
     }
 
     const exam = await prisma.exam.findFirst({
       where: { id: examId, ownerId: principal.id },
-      select: { id: true },
+      select: {
+        id: true,
+        title: true,
+        revisions: { select: { id: true } },
+      },
     });
     if (!exam) {
       throw new AppError("NOT_FOUND", "Không tìm thấy đề thi.", 404);
     }
 
-    const assignedCount = await prisma.assignment.count({
-      where: { revision: { examId } },
-    });
-    if (assignedCount > 0) {
+    const revisionIds = exam.revisions.map((r) => r.id);
+    const assignmentCount =
+      revisionIds.length > 0
+        ? await prisma.assignment.count({ where: { revisionId: { in: revisionIds } } })
+        : 0;
+    const attemptCount =
+      revisionIds.length > 0
+        ? await prisma.attempt.count({
+            where: { assignment: { revisionId: { in: revisionIds } } },
+          })
+        : 0;
+
+    if (assignmentCount > 0 && !options?.force) {
       throw new AppError(
         "CONFLICT",
-        "Đề thi đã được giao bài hoặc tạo link thi nên không thể xóa để bảo toàn lịch sử điểm.",
+        `Đề thi đang có ${assignmentCount} bài giao/link thi và ${attemptCount} lượt làm bài. Hãy xác nhận xóa vĩnh viễn nếu bạn muốn xóa toàn bộ.`,
         409
       );
     }
 
-    await prisma.exam.delete({ where: { id: examId } });
-    return { deleted: true };
+    await prisma.$transaction(async (tx) => {
+      if (revisionIds.length > 0 && assignmentCount > 0) {
+        const guestAttempts = await tx.attempt.findMany({
+          where: {
+            assignment: { revisionId: { in: revisionIds } },
+            student: { isGuest: true },
+          },
+          select: { studentId: true },
+        });
+        const guestStudentIds = Array.from(new Set(guestAttempts.map((a) => a.studentId)));
+
+        await tx.assignment.deleteMany({
+          where: { revisionId: { in: revisionIds } },
+        });
+        await tx.exam.delete({ where: { id: examId } });
+
+        if (guestStudentIds.length > 0) {
+          await tx.user.deleteMany({
+            where: {
+              id: { in: guestStudentIds },
+              isGuest: true,
+              attempts: { none: {} },
+            },
+          });
+        }
+      } else {
+        await tx.exam.delete({ where: { id: examId } });
+      }
+
+      await writeAuditLog({
+        actorId: principal.id,
+        action: assignmentCount > 0 ? "DELETE_EXAM_FORCE" : "DELETE_EXAM",
+        target: `exam:${examId}`,
+        metadata: {
+          title: exam.title,
+          assignmentCount,
+          attemptCount,
+        },
+      });
+    });
+
+    return {
+      deleted: true,
+      deletedAssignments: assignmentCount,
+      deletedAttempts: attemptCount,
+    };
   },
 
   async composeUpdateExam(

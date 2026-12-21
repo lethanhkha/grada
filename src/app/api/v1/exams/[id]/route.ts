@@ -58,7 +58,8 @@ export async function DELETE(
     assertSameOrigin(request);
     const principal = await requireRole([Role.TEACHER, Role.ADMIN]);
     const { id } = await context.params;
-    const result = await examService.deleteExam(principal, id);
+    const force = new URL(request.url).searchParams.get("force") === "true";
+    const result = await examService.deleteExam(principal, id, { force });
     return jsonOk(result);
   } catch (err) {
     return jsonError(err);

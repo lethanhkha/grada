@@ -38,6 +38,8 @@ type ExamSummary = {
   shuffleQuestions: boolean;
   shuffleChoices: boolean;
   isLocked: boolean;
+  assignmentCount?: number;
+  attemptCount?: number;
   _count: { questions: number; revisions: number };
   revisions: Array<{
     id: string;
@@ -59,6 +61,7 @@ function TeacherExamsInner() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [actionMsg, setActionMsg] = React.useState<string | null>(null);
+  const [forceConfirmText, setForceConfirmText] = React.useState("");
 
   // Modal Giao bài / Tạo link thi
   const [assignModal, setAssignModal] = React.useState<{
@@ -157,16 +160,24 @@ function TeacherExamsInner() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    const hasHistory = (deleteTarget.assignmentCount ?? 0) > 0;
+    if (hasHistory && forceConfirmText.trim().toUpperCase() !== "XOA") {
+      return;
+    }
     setDeleting(true);
     setDeleteError(null);
     try {
-      const res = await fetch(`/api/v1/exams/${deleteTarget.id}`, { method: "DELETE" });
+      const res = await fetch(
+        `/api/v1/exams/${deleteTarget.id}${hasHistory ? "?force=true" : ""}`,
+        { method: "DELETE" }
+      );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setDeleteError(data?.error?.message || "Không thể xóa đề thi.");
         return;
       }
       setDeleteTarget(null);
+      setForceConfirmText("");
       await load();
     } catch {
       setDeleteError("Lỗi kết nối máy chủ.");
@@ -415,6 +426,7 @@ function TeacherExamsInner() {
                             onClick={() => {
                               setDeleteTarget(exam);
                               setDeleteError(null);
+                              setForceConfirmText("");
                             }}
                             className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
                           >
@@ -576,23 +588,73 @@ function TeacherExamsInner() {
       {/* Modal Xác nhận xóa đề thi */}
       <Modal
         open={Boolean(deleteTarget)}
-        onClose={() => setDeleteTarget(null)}
-        title="Xác nhận xóa đề thi"
+        onClose={() => {
+          setDeleteTarget(null);
+          setForceConfirmText("");
+        }}
+        title={
+          (deleteTarget?.assignmentCount ?? 0) > 0
+            ? "Cảnh báo xóa vĩnh viễn đề thi"
+            : "Xác nhận xóa đề thi"
+        }
         footer={
           <>
-            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDeleteTarget(null);
+                setForceConfirmText("");
+              }}
+            >
               Hủy
             </Button>
-            <Button variant="danger" disabled={deleting} onClick={handleConfirmDelete}>
-              {deleting ? "Đang xóa..." : "Xóa đề thi"}
+            <Button
+              variant="danger"
+              disabled={
+                deleting ||
+                ((deleteTarget?.assignmentCount ?? 0) > 0 &&
+                  forceConfirmText.trim().toUpperCase() !== "XOA")
+              }
+              onClick={handleConfirmDelete}
+            >
+              {deleting
+                ? "Đang xóa..."
+                : (deleteTarget?.assignmentCount ?? 0) > 0
+                  ? "Xóa vĩnh viễn"
+                  : "Xóa đề thi"}
             </Button>
           </>
         }
       >
         <div className="space-y-3 text-sm text-[#1A1918]">
           <p>
-            Bạn có chắc chắn muốn xóa đề thi <strong>{deleteTarget?.title}</strong>? Thao tác này không thể hoàn tác.
+            Bạn có chắc chắn muốn xóa đề thi <strong>{deleteTarget?.title}</strong>? Thao tác này
+            không thể hoàn tác.
           </p>
+          {(deleteTarget?.assignmentCount ?? 0) > 0 ? (
+            <div className="space-y-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-xs text-[#B9382C]">
+              <p className="font-semibold">
+                Đề thi này đang có {deleteTarget?.assignmentCount} bài giao / link thi và{" "}
+                {deleteTarget?.attemptCount ?? 0} lượt làm bài liên quan.
+              </p>
+              <p>
+                Nếu tiếp tục, toàn bộ bài giao, link thi, lượt làm bài và điểm số của học sinh thuộc
+                đề này sẽ bị xóa vĩnh viễn khỏi hệ thống.
+              </p>
+              <div>
+                <label className="mb-1 block font-semibold text-[#1A1918]">
+                  Nhập <span className="font-mono-num text-[#B9382C]">XOA</span> để xác nhận xóa
+                  vĩnh viễn:
+                </label>
+                <Input
+                  value={forceConfirmText}
+                  onChange={(e) => setForceConfirmText(e.target.value)}
+                  placeholder="Nhập XOA"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+          ) : null}
           {deleteError ? (
             <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
               {deleteError}
