@@ -4,6 +4,45 @@ import type { Principal } from "@/server/access/guards";
 import { writeAuditLog } from "@/server/audit/auditLog";
 import { AppError } from "@/server/http/errors";
 import { buildCsv } from "@/server/lib/csv";
+import { gradeObjectiveQuestion } from "@/server/lib/grading";
+import { deterministicShuffle } from "@/server/lib/shuffle";
+
+export type QuestionOutcome =
+  | "correct"
+  | "incorrect"
+  | "unanswered"
+  | "pending_manual"
+  | "hidden";
+
+export function classifyQuestionOutcome(input: {
+  type: QuestionType;
+  canViewCorrectAnswers: boolean;
+  selectedChoiceIds: string[];
+  essayText: string | null;
+  earnedPoints: number | null;
+  maxPoints: number;
+  manualScore: number | null;
+}): QuestionOutcome {
+  if (input.type === QuestionType.ESSAY) {
+    if (!input.essayText || input.essayText.trim().length === 0) {
+      return "unanswered";
+    }
+    if (input.manualScore === null) {
+      return "pending_manual";
+    }
+    return input.maxPoints > 0 && input.manualScore >= input.maxPoints ? "correct" : "incorrect";
+  }
+
+  if (input.selectedChoiceIds.length === 0) {
+    return "unanswered";
+  }
+  if (!input.canViewCorrectAnswers) {
+    return "hidden";
+  }
+  return input.maxPoints > 0 && (input.earnedPoints ?? 0) >= input.maxPoints
+    ? "correct"
+    : "incorrect";
+}
 
 export function canViewCorrectAnswers(
   visibility: ResultVisibility,
@@ -184,7 +223,7 @@ export const gradingService = {
         ],
       },
       include: {
-        student: { select: { name: true, email: true } },
+        student: { select: { name: true, email: true, isGuest: true } },
         answers: true,
         grades: true,
         assignment: {
@@ -218,38 +257,113 @@ export const gradingService = {
     const ansMap = new Map(attempt.answers.map((a) => [a.revisionQuestionId, a]));
     const gradeMap = new Map(attempt.grades.map((g) => [g.revisionQuestionId, g]));
 
+    const rev = attempt.assignment.revision;
+    const orderedQuestions = rev.shuffleQuestions
+      ? deterministicShuffle(rev.questions, attempt.shuffleSeed)
+      : rev.questions;
+
+    const attemptCount = await prisma.attempt.count({
+      where: { assignmentId: attempt.assignmentId, studentId: attempt.studentId },
+    });
+    const now = new Date();
+    const inWindow = now >= attempt.assignment.openAt && now <= attempt.assignment.closeAt;
+    const canRetry =
+      inWindow &&
+      (attempt.assignment.maxAttempts === 0 || attemptCount < attempt.assignment.maxAttempts);
+
+    const durationSeconds = attempt.submittedAt
+      ? Math.max(0, Math.floor((attempt.submittedAt.getTime() - attempt.startedAt.getTime()) / 1000))
+      : null;
+
+    let correctCount = 0;
+    let incorrectCount = 0;
+    let unansweredCount = 0;
+    let pendingManualCount = 0;
+
+    const questions = orderedQuestions.map((q) => {
+      const ans = ansMap.get(q.id);
+      const gr = gradeMap.get(q.id);
+      const orderedChoices = rev.shuffleChoices
+        ? deterministicShuffle(q.choices, `${attempt.shuffleSeed}:q:${q.id}`)
+        : q.choices;
+
+      const selectedChoiceIds = ans?.selectedChoiceIds ?? [];
+      const essayText = ans?.essayText ?? null;
+      const manualScore = gr?.score ?? null;
+
+      let earnedPoints: number | null = null;
+      if (q.type === QuestionType.ESSAY) {
+        earnedPoints = manualScore;
+      } else if (showKey) {
+        const correctIds = q.choices.filter((c) => c.isCorrect).map((c) => c.id);
+        earnedPoints = gradeObjectiveQuestion({
+          type: q.type,
+          points: q.points,
+          correctChoiceIds: correctIds,
+          selectedChoiceIds,
+        });
+      }
+
+      const outcome = classifyQuestionOutcome({
+        type: q.type,
+        canViewCorrectAnswers: showKey,
+        selectedChoiceIds,
+        essayText,
+        earnedPoints,
+        maxPoints: q.points,
+        manualScore,
+      });
+
+      if (outcome === "correct") correctCount += 1;
+      else if (outcome === "incorrect") incorrectCount += 1;
+      else if (outcome === "unanswered") unansweredCount += 1;
+      else if (outcome === "pending_manual") pendingManualCount += 1;
+
+      return {
+        id: q.id,
+        type: q.type,
+        contentHtml: q.contentHtml,
+        points: q.points,
+        earnedPoints,
+        outcome,
+        selectedChoiceIds,
+        essayText,
+        manualScore,
+        feedback: gr?.feedback ?? null,
+        explanation: showKey ? q.explanation : null,
+        choices: orderedChoices.map((c) => ({
+          id: c.id,
+          content: c.content,
+          ...(showKey ? { isCorrect: c.isCorrect } : {}),
+        })),
+      };
+    });
+
     return {
       attemptId: attempt.id,
       assignmentTitle: attempt.assignment.title,
       className: attempt.assignment.class?.name ?? "Link thi trực tiếp",
       studentName: attempt.student.name,
+      isGuest: attempt.student.isGuest,
       status: attempt.status,
+      startedAt: attempt.startedAt.toISOString(),
       submittedAt: attempt.submittedAt?.toISOString() ?? null,
+      durationSeconds,
+      shareCode: attempt.assignment.shareCode,
+      canRetry,
       autoScore: attempt.autoScore ?? 0,
       manualScore: attempt.manualScore,
       totalScore: attempt.totalScore ?? 0,
       maxPoints: attempt.assignment.revision.totalPoints,
       canViewCorrectAnswers: showKey,
-      questions: attempt.assignment.revision.questions.map((q) => {
-        const ans = ansMap.get(q.id);
-        const gr = gradeMap.get(q.id);
-        return {
-          id: q.id,
-          type: q.type,
-          contentHtml: q.contentHtml,
-          points: q.points,
-          selectedChoiceIds: ans?.selectedChoiceIds ?? [],
-          essayText: ans?.essayText ?? null,
-          manualScore: gr?.score ?? null,
-          feedback: gr?.feedback ?? null,
-          explanation: showKey ? q.explanation : null,
-          choices: q.choices.map((c) => ({
-            id: c.id,
-            content: c.content,
-            ...(showKey ? { isCorrect: c.isCorrect } : {}),
-          })),
-        };
-      }),
+      summary: {
+        totalQuestions: questions.length,
+        correctCount,
+        incorrectCount,
+        unansweredCount,
+        pendingManualCount,
+      },
+      questions,
     };
   },
 

@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock,
   Flag,
+  Keyboard,
   ListChecks,
   WifiOff,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { MathContent } from "@/components/ui/MathContent";
 import { Modal } from "@/components/ui/Modal";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/States";
 import { EASE_PAPER_OUT } from "@/lib/motion";
+import { applyChoiceShortcut, parseChoiceNumberKey } from "./examShortcuts";
 
 type ExamQuestionDto = {
   id: string;
@@ -53,6 +55,25 @@ function formatSeconds(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
+function questionTypeLabel(type: ExamQuestionDto["type"]): string {
+  switch (type) {
+    case "MULTIPLE_CHOICE":
+      return "Chọn nhiều đáp án";
+    case "TRUE_FALSE":
+      return "Đúng / Sai";
+    case "ESSAY":
+      return "Tự luận";
+    default:
+      return "Chọn 1 đáp án";
+  }
+}
+
+function isSameDraft(a: LocalDraft[string], b: LocalDraft[string]): boolean {
+  if (a.flagged !== b.flagged || a.essayText !== b.essayText) return false;
+  if (a.selectedChoiceIds.length !== b.selectedChoiceIds.length) return false;
+  return a.selectedChoiceIds.every((id, idx) => id === b.selectedChoiceIds[idx]);
+}
+
 export function ExamRoomClient() {
   const { attemptId } = useParams<{ attemptId: string }>();
   const router = useRouter();
@@ -68,10 +89,84 @@ export function ExamRoomClient() {
   const [lastSavedText, setLastSavedText] = React.useState<string>("");
   const [submitOpen, setSubmitOpen] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState<string | null>(null);
   const [mobileOmrOpen, setMobileOmrOpen] = React.useState(false);
 
   const dirtySetRef = React.useRef<Set<string>>(new Set());
+  const draftsRef = React.useRef<LocalDraft>({});
+  const debounceTimersRef = React.useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const inFlightCountRef = React.useRef<number>(0);
+  const examRef = React.useRef<ExamPayload | null>(null);
   const storageKey = `grada:draft:${attemptId}`;
+
+  const flushQuestion = React.useCallback(
+    async (questionId: string, payload: LocalDraft[string]): Promise<boolean> => {
+      const snapshot = JSON.stringify({
+        selectedChoiceIds: payload.selectedChoiceIds,
+        essayText: payload.essayText,
+        flagged: payload.flagged,
+      });
+      inFlightCountRef.current += 1;
+      setSaveStatus("saving");
+      try {
+        const res = await fetch(`/api/v1/attempts/${attemptId}/answers/${questionId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Save failed");
+
+        const latest = draftsRef.current[questionId];
+        const latestSnapshot = latest
+          ? JSON.stringify({
+              selectedChoiceIds: latest.selectedChoiceIds,
+              essayText: latest.essayText,
+              flagged: latest.flagged,
+            })
+          : "";
+        if (latestSnapshot === snapshot) {
+          dirtySetRef.current.delete(questionId);
+        }
+
+        const now = new Date();
+        setLastSavedText(
+          `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
+        );
+        if (inFlightCountRef.current <= 1) {
+          setSaveStatus("saved");
+        }
+        return true;
+      } catch {
+        setSaveStatus("offline");
+        return false;
+      } finally {
+        inFlightCountRef.current = Math.max(0, inFlightCountRef.current - 1);
+      }
+    },
+    [attemptId]
+  );
+
+  const flushAllDirty = React.useCallback(async (): Promise<{ failedCount: number }> => {
+    for (const timer of debounceTimersRef.current.values()) {
+      clearTimeout(timer);
+    }
+    debounceTimersRef.current.clear();
+
+    const ids = Array.from(dirtySetRef.current);
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      const batch = ids.slice(i, i + BATCH_SIZE);
+      await Promise.all(
+        batch.map(async (qId) => {
+          const payload = draftsRef.current[qId];
+          if (payload) {
+            await flushQuestion(qId, payload);
+          }
+        })
+      );
+    }
+    return { failedCount: dirtySetRef.current.size };
+  }, [flushQuestion]);
 
   const loadExam = React.useCallback(async () => {
     setLoading(true);
@@ -88,6 +183,7 @@ export function ExamRoomClient() {
         return;
       }
       setExam(data);
+      examRef.current = data;
 
       const serverOffset = new Date(data.serverNow).getTime() - Date.now();
       const deadlineMs = new Date(data.deadlineAt).getTime();
@@ -102,78 +198,82 @@ export function ExamRoomClient() {
       }
 
       const merged: LocalDraft = {};
+      dirtySetRef.current.clear();
       for (const q of data.questions as ExamQuestionDto[]) {
-        merged[q.id] = localSaved[q.id] ?? {
+        const serverDraft: LocalDraft[string] = {
           selectedChoiceIds: q.savedAnswer.selectedChoiceIds,
           essayText: q.savedAnswer.essayText ?? "",
           flagged: q.savedAnswer.flagged,
         };
+        const localDraft = localSaved[q.id];
+        if (localDraft && !isSameDraft(localDraft, serverDraft)) {
+          merged[q.id] = localDraft;
+          dirtySetRef.current.add(q.id);
+        } else {
+          merged[q.id] = serverDraft;
+        }
       }
+      draftsRef.current = merged;
       setDrafts(merged);
+      if (dirtySetRef.current.size > 0) {
+        void flushAllDirty();
+      }
     } catch {
       setError("Lỗi kết nối phòng thi.");
     } finally {
       setLoading(false);
     }
-  }, [attemptId, router, storageKey]);
+  }, [attemptId, flushAllDirty, router, storageKey]);
 
   React.useEffect(() => {
     loadExam();
   }, [loadExam]);
 
-  const flushQuestion = React.useCallback(
-    async (questionId: string, payload: LocalDraft[string]) => {
-      setSaveStatus("saving");
+  React.useEffect(() => {
+    const timers = debounceTimersRef.current;
+    return () => {
+      for (const timer of timers.values()) {
+        clearTimeout(timer);
+      }
+      timers.clear();
+    };
+  }, []);
+
+  const handleSubmit = React.useCallback(
+    async (force = false) => {
+      if (submitting) return;
+      setSubmitting(true);
+      setSubmitError(null);
       try {
-        const res = await fetch(`/api/v1/attempts/${attemptId}/answers/${questionId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+        const { failedCount } = await flushAllDirty();
+        if (!force && failedCount > 0) {
+          setSubmitError(
+            `Không thể đồng bộ ${failedCount} câu trả lời lên máy chủ. Vui lòng kiểm tra kết nối mạng và bấm "Xác nhận nộp bài" lại.`
+          );
+          return;
+        }
+        const res = await fetch(`/api/v1/attempts/${attemptId}/submit`, {
+          method: "POST",
         });
-        if (!res.ok) throw new Error("Save failed");
-        dirtySetRef.current.delete(questionId);
-        setSaveStatus("saved");
-        const now = new Date();
-        setLastSavedText(
-          `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
-        );
+        if (res.ok) {
+          try {
+            localStorage.removeItem(storageKey);
+          } catch {
+            // ignore
+          }
+          router.replace(`/student/results/${attemptId}`);
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        setSubmitError(data?.error?.message || "Nộp bài không thành công. Vui lòng thử lại.");
       } catch {
-        setSaveStatus("offline");
+        setSubmitError("Lỗi kết nối khi nộp bài. Vui lòng thử lại.");
+      } finally {
+        setSubmitting(false);
       }
     },
-    [attemptId]
+    [attemptId, flushAllDirty, router, storageKey, submitting]
   );
-
-  const flushAllDirty = React.useCallback(async () => {
-    const ids = Array.from(dirtySetRef.current);
-    for (const qId of ids) {
-      const payload = drafts[qId];
-      if (payload) {
-        await flushQuestion(qId, payload);
-      }
-    }
-  }, [drafts, flushQuestion]);
-
-  const handleSubmit = React.useCallback(async () => {
-    if (submitting) return;
-    setSubmitting(true);
-    try {
-      await flushAllDirty();
-      const res = await fetch(`/api/v1/attempts/${attemptId}/submit`, {
-        method: "POST",
-      });
-      if (res.ok) {
-        try {
-          localStorage.removeItem(storageKey);
-        } catch {
-          // ignore
-        }
-        router.replace(`/student/results/${attemptId}`);
-      }
-    } finally {
-      setSubmitting(false);
-    }
-  }, [attemptId, flushAllDirty, router, storageKey, submitting]);
 
   // Countdown + auto-submit khi hết giờ
   React.useEffect(() => {
@@ -182,7 +282,7 @@ export function ExamRoomClient() {
       setRemainingSec((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          void handleSubmit();
+          void handleSubmit(true);
           return 0;
         }
         return prev - 1;
@@ -209,58 +309,113 @@ export function ExamRoomClient() {
     };
   }, [exam, flushAllDirty]);
 
-  const updateAnswer = (questionId: string, patch: Partial<LocalDraft[string]>) => {
-    setDrafts((prev) => {
-      const curr = prev[questionId] ?? {
+  const updateAnswer = React.useCallback(
+    (questionId: string, patch: Partial<LocalDraft[string]>, opts?: { immediate?: boolean }) => {
+      const curr = draftsRef.current[questionId] ?? {
         selectedChoiceIds: [],
         essayText: "",
         flagged: false,
       };
-      const updated = { ...curr, ...patch };
-      const next = { ...prev, [questionId]: updated };
+      const updated: LocalDraft[string] = { ...curr, ...patch };
+      const next: LocalDraft = { ...draftsRef.current, [questionId]: updated };
+      draftsRef.current = next;
       dirtySetRef.current.add(questionId);
+      setDrafts(next);
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
         // ignore quota error
       }
-      return next;
-    });
-  };
 
-  const navigateTo = (nextIdx: number) => {
-    if (!exam) return;
-    const currQ = exam.questions[currentIdx];
-    if (currQ && dirtySetRef.current.has(currQ.id) && drafts[currQ.id]) {
-      void flushQuestion(currQ.id, drafts[currQ.id]!);
-    }
-    setNavDir(nextIdx >= currentIdx ? 1 : -1);
-    setCurrentIdx(nextIdx);
-    setMobileOmrOpen(false);
-  };
+      const prevTimer = debounceTimersRef.current.get(questionId);
+      if (prevTimer) {
+        clearTimeout(prevTimer);
+        debounceTimersRef.current.delete(questionId);
+      }
 
-  // Phím tắt <- / -> và 1-4
+      if (opts?.immediate) {
+        void flushQuestion(questionId, updated);
+        return;
+      }
+
+      const q = examRef.current?.questions.find((item) => item.id === questionId);
+      const delayMs = q?.type === "ESSAY" ? 800 : 350;
+      const timer = setTimeout(() => {
+        debounceTimersRef.current.delete(questionId);
+        const latest = draftsRef.current[questionId];
+        if (latest && dirtySetRef.current.has(questionId)) {
+          void flushQuestion(questionId, latest);
+        }
+      }, delayMs);
+      debounceTimersRef.current.set(questionId, timer);
+    },
+    [flushQuestion, storageKey]
+  );
+
+  const navigateTo = React.useCallback(
+    (nextIdx: number) => {
+      if (!examRef.current) return;
+      const currQ = examRef.current.questions[currentIdx];
+      if (currQ && dirtySetRef.current.has(currQ.id)) {
+        const pendingTimer = debounceTimersRef.current.get(currQ.id);
+        if (pendingTimer) {
+          clearTimeout(pendingTimer);
+          debounceTimersRef.current.delete(currQ.id);
+        }
+        const latest = draftsRef.current[currQ.id];
+        if (latest) {
+          void flushQuestion(currQ.id, latest);
+        }
+      }
+      setNavDir(nextIdx >= currentIdx ? 1 : -1);
+      setCurrentIdx(nextIdx);
+      setMobileOmrOpen(false);
+    },
+    [currentIdx, flushQuestion]
+  );
+
+  // Phím tắt <- / ->, 1-9 (cả 1 đáp án & nhiều đáp án), F đánh dấu
   React.useEffect(() => {
     if (!exam) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (submitOpen || mobileOmrOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+
       if (e.key === "ArrowLeft" && currentIdx > 0) {
+        e.preventDefault();
         navigateTo(currentIdx - 1);
       } else if (e.key === "ArrowRight" && currentIdx < exam.questions.length - 1) {
+        e.preventDefault();
         navigateTo(currentIdx + 1);
-      } else if (["1", "2", "3", "4"].includes(e.key)) {
+      } else if (e.key.toLowerCase() === "f") {
         const q = exam.questions[currentIdx];
-        const idx = Number(e.key) - 1;
-        if (q && (q.type === "SINGLE_CHOICE" || q.type === "TRUE_FALSE") && q.choices[idx]) {
-          updateAnswer(q.id, { selectedChoiceIds: [q.choices[idx]!.id] });
+        if (q) {
+          e.preventDefault();
+          const currFlag = Boolean(draftsRef.current[q.id]?.flagged);
+          updateAnswer(q.id, { flagged: !currFlag }, { immediate: true });
+        }
+      } else {
+        const idx = parseChoiceNumberKey(e.key);
+        if (idx === null) return;
+        const q = exam.questions[currentIdx];
+        const choice = q?.choices[idx];
+        if (!q || !choice) return;
+        const currentSelected = draftsRef.current[q.id]?.selectedChoiceIds ?? [];
+        const nextIds = applyChoiceShortcut(q.type, currentSelected, choice.id);
+        if (nextIds) {
+          e.preventDefault();
+          updateAnswer(q.id, { selectedChoiceIds: nextIds });
         }
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [exam, currentIdx]);
+  }, [exam, currentIdx, mobileOmrOpen, navigateTo, submitOpen, updateAnswer]);
 
   if (loading) {
     return (
@@ -403,6 +558,38 @@ export function ExamRoomClient() {
           );
         })}
       </div>
+
+      <div className="border-t border-[#E4DDD0] pt-3">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+          <Keyboard className="h-3.5 w-3.5 text-[#0F3D3E]" />
+          Phím tắt nhanh
+        </div>
+        <div className="mt-2 space-y-1.5 text-[11px] text-[#57534E]">
+          <div className="flex items-center justify-between gap-2">
+            <span>Chọn / bỏ đáp án</span>
+            <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+              1–9
+            </kbd>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>Câu trước / sau</span>
+            <span className="inline-flex items-center gap-1">
+              <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+                ←
+              </kbd>
+              <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+                →
+              </kbd>
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span>Đánh dấu xem lại</span>
+            <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+              F
+            </kbd>
+          </div>
+        </div>
+      </div>
     </div>
   );
 
@@ -466,10 +653,15 @@ export function ExamRoomClient() {
                 exit={{ opacity: 0, x: navDir * -10 }}
                 transition={{ duration: 0.18, ease: EASE_PAPER_OUT }}
               >
-                <div className="flex items-center justify-between border-b border-[#E4DDD0] pb-3">
-                  <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
-                    Câu {currentIdx + 1} / {exam.questions.length}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
+                      Câu {currentIdx + 1} / {exam.questions.length}
+                    </span>
+                    <span className="rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                      {questionTypeLabel(currentQuestion.type)}
+                    </span>
+                  </div>
                   <span className="font-mono-num text-xs text-[#57534E]">
                     ({currentQuestion.points} điểm)
                   </span>
@@ -528,7 +720,22 @@ export function ExamRoomClient() {
                           >
                             {letter}
                           </m.span>
-                          <MathContent html={choice.content} className="text-sm leading-relaxed" />
+                          <MathContent
+                            html={choice.content}
+                            className="flex-1 text-sm leading-relaxed"
+                          />
+                          {cIdx < 9 ? (
+                            <kbd
+                              title={`Phím tắt ${cIdx + 1}`}
+                              className={`font-mono-num mt-0.5 hidden h-5 min-w-5 shrink-0 items-center justify-center rounded border px-1 text-[11px] font-semibold sm:inline-flex ${
+                                selected
+                                  ? "border-[#0F3D3E]/30 bg-[#0F3D3E]/10 text-[#0F3D3E]"
+                                  : "border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E]"
+                              }`}
+                            >
+                              {cIdx + 1}
+                            </kbd>
+                          ) : null}
                         </button>
                       );
                     })
@@ -543,11 +750,7 @@ export function ExamRoomClient() {
                 size="sm"
                 onClick={() => {
                   const nextFlag = !currentDraft.flagged;
-                  updateAnswer(currentQuestion.id, { flagged: nextFlag });
-                  void flushQuestion(currentQuestion.id, {
-                    ...currentDraft,
-                    flagged: nextFlag,
-                  });
+                  updateAnswer(currentQuestion.id, { flagged: nextFlag }, { immediate: true });
                 }}
                 className={
                   currentDraft.flagged ? "border-[#B45309] bg-[#FEF3C7] text-[#B45309]" : ""
@@ -555,6 +758,9 @@ export function ExamRoomClient() {
               >
                 <Flag className="h-3.5 w-3.5" />
                 {currentDraft.flagged ? "Bỏ đánh dấu" : "Đánh dấu xem lại"}
+                <kbd className="font-mono-num ml-1 hidden rounded border border-current/25 px-1 text-[10px] opacity-75 sm:inline-block">
+                  F
+                </kbd>
               </Button>
 
               <div className="flex items-center gap-2">
@@ -566,6 +772,9 @@ export function ExamRoomClient() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Câu trước
+                  <kbd className="font-mono-num ml-1 hidden rounded border border-[#CFC6B6] bg-[#FAF7F2] px-1 text-[10px] text-[#57534E] sm:inline-block">
+                    ←
+                  </kbd>
                 </Button>
                 <Button
                   size="sm"
@@ -573,6 +782,9 @@ export function ExamRoomClient() {
                   onClick={() => navigateTo(currentIdx + 1)}
                 >
                   Câu sau
+                  <kbd className="font-mono-num ml-1 hidden rounded border border-[#FFFDF9]/30 bg-[#FFFDF9]/15 px-1 text-[10px] text-[#FFFDF9] sm:inline-block">
+                    →
+                  </kbd>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -604,29 +816,45 @@ export function ExamRoomClient() {
 
       <Modal
         open={submitOpen}
-        onClose={() => setSubmitOpen(false)}
+        onClose={() => {
+          setSubmitOpen(false);
+          setSubmitError(null);
+        }}
         title="Xác nhận nộp bài"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setSubmitOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSubmitOpen(false);
+                setSubmitError(null);
+              }}
+            >
               Làm tiếp
             </Button>
-            <Button disabled={submitting} onClick={handleSubmit}>
-              {submitting ? "Đang nộp..." : "Xác nhận nộp bài"}
+            <Button disabled={submitting} onClick={() => void handleSubmit(false)}>
+              {submitting ? "Đang đồng bộ & nộp..." : "Xác nhận nộp bài"}
             </Button>
           </>
         }
       >
-        <p className="text-sm text-[#1A1918]">
-          Bạn đã trả lời{" "}
-          <strong className="font-mono-num text-[#0F3D3E]">
-            {answeredCount}/{exam.questions.length}
-          </strong>{" "}
-          câu hỏi.
-          {answeredCount < exam.questions.length
-            ? " Vẫn còn câu chưa trả lời, bạn có chắc chắn muốn nộp bài không?"
-            : " Bạn đã hoàn thành tất cả câu hỏi."}
-        </p>
+        <div className="space-y-3">
+          <p className="text-sm text-[#1A1918]">
+            Bạn đã trả lời{" "}
+            <strong className="font-mono-num text-[#0F3D3E]">
+              {answeredCount}/{exam.questions.length}
+            </strong>{" "}
+            câu hỏi.
+            {answeredCount < exam.questions.length
+              ? " Vẫn còn câu chưa trả lời, bạn có chắc chắn muốn nộp bài không?"
+              : " Bạn đã hoàn thành tất cả câu hỏi."}
+          </p>
+          {submitError ? (
+            <div className="rounded border border-[#B9382C] bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+              {submitError}
+            </div>
+          ) : null}
+        </div>
       </Modal>
     </div>
   );
