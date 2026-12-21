@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import {
+  choiceToEditableText,
   createDraftId,
   serializeDraftToText,
   validateDraftQuestion,
@@ -116,7 +117,7 @@ function ExamStudioInner() {
             points: eq.points,
             choices: eq.question.choices.map((c) => ({
               id: c.id,
-              content: c.content,
+              content: /<img\b/i.test(c.content) ? c.content : choiceToEditableText(c.content),
               isCorrect: c.isCorrect,
             })),
             warnings: [],

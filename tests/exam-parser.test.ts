@@ -3,6 +3,7 @@ import path from "node:path";
 import mammoth from "mammoth";
 import { describe, expect, it } from "vitest";
 import {
+  choiceToEditableText,
   distributePointsByType,
   distributePointsEvenly,
   parseExamHtml,
@@ -209,5 +210,36 @@ Câu 3: [Tự luận] Giải thích ngắn gọn.
     expect(textOut).toContain("![Hình minh họa](/api/v1/uploads/img-123)");
     expect(textOut).toContain("(2đ)");
     expect(textOut).toContain("(5đ)");
+  });
+
+  it("bảo toàn đáp án chứa thẻ HTML/code khi round-trip serializeDraftToText -> parseExamText", () => {
+    const raw = `
+Câu 1: Inside which HTML element do we put the JavaScript?
+A. <javascript>
+B. <scripting>
+*C. <script>
+D. <js>
+`;
+    const firstPass = parseExamText(raw);
+    expect(firstPass.questions[0].type).toBe("SINGLE_CHOICE");
+    expect(firstPass.questions[0].choices.map((c) => c.content)).toEqual([
+      "<javascript>",
+      "<scripting>",
+      "<script>",
+      "<js>",
+    ]);
+
+    const serialized = serializeDraftToText(firstPass.questions);
+    expect(serialized).toContain("A. <javascript>");
+    expect(serialized).toContain("*C. <script>");
+
+    const secondPass = parseExamText(serialized);
+    expect(secondPass.questions[0].type).toBe("SINGLE_CHOICE");
+    expect(secondPass.questions[0].choices).toHaveLength(4);
+    expect(secondPass.questions[0].choices[2].content).toBe("<script>");
+    expect(secondPass.questions[0].choices[2].isCorrect).toBe(true);
+
+    expect(choiceToEditableText("Use <script> tag")).toBe("Use <script> tag");
+    expect(choiceToEditableText("&lt;script&gt;")).toBe("<script>");
   });
 });

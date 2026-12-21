@@ -480,6 +480,26 @@ export function parseExamHtml(
   return parseExamText(textWithImg, options);
 }
 
+export function choiceToEditableText(content: string): string {
+  const withMdImgs = content.replace(/<img\b([^>]*)>/gi, (_full, attrs: string) => {
+    const srcMatch = /\bsrc=["']([^"']+)["']/i.exec(attrs);
+    if (!srcMatch) return "";
+    const altMatch = /\balt=["']([^"']*)["']/i.exec(attrs);
+    const alt = altMatch?.[1]?.trim() || "Hình minh họa";
+    return `![${alt}](${srcMatch[1]})`;
+  });
+
+  return withMdImgs
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+
 function htmlToEditableText(html: string): string {
   const withMdImgs = html.replace(/<img\b([^>]*)>/gi, (_full, attrs: string) => {
     const srcMatch = /\bsrc=["']([^"']+)["']/i.exec(attrs);
@@ -492,7 +512,10 @@ function htmlToEditableText(html: string): string {
   return withMdImgs
     .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
+    .replace(
+      /<\/?(?:p|div|span|strong|b|em|i|u|sub|sup|ul|ol|li|blockquote|code|pre|h[1-6]|tr|td|th|table|thead|tbody|br|hr)\b[^>]*>/gi,
+      " "
+    )
     .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
@@ -530,7 +553,7 @@ export function serializeDraftToText(questions: DraftQuestion[]): string {
         q.choices.forEach((c, cIdx) => {
           const letter = letters[cIdx] ?? String(cIdx + 1);
           const prefix = c.isCorrect ? `*${letter}.` : `${letter}.`;
-          lines.push(`${prefix} ${htmlToEditableText(c.content)}`);
+          lines.push(`${prefix} ${choiceToEditableText(c.content)}`);
         });
       }
 

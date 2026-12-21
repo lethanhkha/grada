@@ -15,9 +15,9 @@ import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
 import { QuickPointModal } from "@/features/exams/QuickPointModal";
 import {
+  choiceToEditableText,
   parseExamText,
   serializeDraftToText,
-  stripHtmlToPlainText,
   type DraftQuestion,
 } from "@/lib/exam-parser";
 
@@ -733,7 +733,7 @@ export function TextExamEditor({
                       <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {q.choices.map((c, cIdx) => {
                           const letter = CHOICE_LETTERS[cIdx] ?? String(cIdx + 1);
-                          const plainChoice = stripHtmlToPlainText(c.content) || c.content;
+                          const plainChoice = choiceToEditableText(c.content);
                           const hasRichSyntax = /\$|<img\b/i.test(c.content);
                           return (
                             <div
