@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, LogOut } from "lucide-react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
 import { UserProfilePopover } from "@/components/layout/UserProfilePopover";
 import { signOut } from "@/server/auth/client";
@@ -54,6 +54,16 @@ export function StudentHeader({
         </div>
 
         <div className="flex items-center gap-2.5">
+          {studentRole === "TEACHER" || studentRole === "ADMIN" ? (
+            <Link
+              href="/teacher"
+              className="inline-flex items-center gap-1.5 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-2.5 py-1.5 text-xs font-medium text-[#0F3D3E] transition-colors duration-150 hover:bg-[#0F3D3E] hover:text-[#FFFDF9]"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Về màn Giảng viên</span>
+            </Link>
+          ) : null}
+
           <UserProfilePopover
             name={studentName}
             email={studentEmail}

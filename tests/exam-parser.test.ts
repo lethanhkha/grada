@@ -3,6 +3,7 @@ import path from "node:path";
 import mammoth from "mammoth";
 import { describe, expect, it } from "vitest";
 import {
+  distributePointsByType,
   distributePointsEvenly,
   parseExamHtml,
   parseExamText,
@@ -175,5 +176,38 @@ D. <h1>
     expect(result.questions[1].warnings).toEqual([]);
     expect(sanitizeChoiceContent("<script>")).toBe("&lt;script&gt;");
     expect(sanitizeChoiceContent("<b>")).toBe("&lt;b&gt;");
+  });
+
+  it("hỗ trợ cú pháp ảnh Markdown hai chiều và chia điểm theo loại câu hỏi", () => {
+    const raw = `
+Câu 1: Quan sát hình sau:
+![Hình minh họa](/api/v1/uploads/img-123)
+*A. Đúng
+B. Sai
+
+Câu 2: [Nhiều đáp án] Chọn số chẵn:
+*A. 2
+B. 3
+*C. 4
+
+Câu 3: [Tự luận] Giải thích ngắn gọn.
+`;
+    const parsed = parseExamText(raw);
+    expect(parsed.questions).toHaveLength(3);
+    expect(parsed.questions[0].contentHtml).toContain('<img src="/api/v1/uploads/img-123"');
+
+    const distributed = distributePointsByType(parsed.questions, {
+      TRUE_FALSE: 2,
+      MULTIPLE_CHOICE: 3,
+      ESSAY: 5,
+    });
+    expect(distributed[0].points).toBe(2);
+    expect(distributed[1].points).toBe(3);
+    expect(distributed[2].points).toBe(5);
+
+    const textOut = serializeDraftToText(distributed);
+    expect(textOut).toContain("![Hình minh họa](/api/v1/uploads/img-123)");
+    expect(textOut).toContain("(2đ)");
+    expect(textOut).toContain("(5đ)");
   });
 });

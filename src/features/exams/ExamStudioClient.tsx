@@ -18,13 +18,13 @@ import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import {
   createDraftId,
-  distributePointsEvenly,
   serializeDraftToText,
   validateDraftQuestion,
   type DraftQuestion,
 } from "@/lib/exam-parser";
 import { QuestionBankClient, type QuestionItem } from "@/features/questions/QuestionBankClient";
 import { DocxUploadPane } from "@/features/exams/DocxUploadPane";
+import { QuickPointModal } from "@/features/exams/QuickPointModal";
 import { TextExamEditor } from "@/features/exams/TextExamEditor";
 import { VisualQuestionCard } from "@/features/exams/VisualQuestionCard";
 
@@ -66,6 +66,7 @@ function ExamStudioInner() {
   const [textSeed, setTextSeed] = React.useState("");
   const [importBanner, setImportBanner] = React.useState<string | null>(null);
   const [bankModalOpen, setBankModalOpen] = React.useState(false);
+  const [quickPointOpen, setQuickPointOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [filterMode, setFilterMode] = React.useState<"all" | "warnings">("all");
@@ -450,11 +451,11 @@ function ExamStudioInner() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => setQuestions((prev) => distributePointsEvenly(prev, 10))}
+                    onClick={() => setQuickPointOpen(true)}
                     className="inline-flex items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline cursor-pointer"
                   >
                     <Calculator className="h-3.5 w-3.5" />
-                    Chia đều thang 10đ
+                    Chia điểm nhanh
                   </button>
                 </div>
 
@@ -557,6 +558,16 @@ function ExamStudioInner() {
           />
         </div>
       </Modal>
+
+      <QuickPointModal
+        open={quickPointOpen}
+        onClose={() => setQuickPointOpen(false)}
+        questions={questions}
+        onApply={(next) => {
+          setQuestions(next);
+          setTextSeed(serializeDraftToText(next));
+        }}
+      />
     </div>
   );
 }

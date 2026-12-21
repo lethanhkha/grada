@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   BookOpen,
   FileText,
   FolderKanban,
@@ -100,7 +101,16 @@ export function FixedTeacherSidebar({
           })}
         </nav>
 
-      <div className="shrink-0 border-t border-[#E4DDD0] p-3">
+      <div className="shrink-0 border-t border-[#E4DDD0] p-3 space-y-2">
+        <Link
+          href="/student"
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center justify-between rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 py-2 text-xs font-medium text-[#1A1918] transition-colors duration-150 hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+        >
+          <span>Màn hình Học sinh</span>
+          <ArrowLeftRight className="h-3.5 w-3.5 text-[#0F3D3E]" strokeWidth={1.75} />
+        </Link>
+
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <UserProfilePopover

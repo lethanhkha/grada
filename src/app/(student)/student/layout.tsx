@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Role } from "@prisma/client";
 import { StudentHeader } from "@/components/layout/StudentHeader";
 import { getOptionalPrincipal } from "@/server/access/guards";
 
@@ -11,9 +10,6 @@ export default async function StudentLayout({
   const principal = await getOptionalPrincipal();
   if (!principal) {
     redirect("/login");
-  }
-  if (principal.role === Role.TEACHER) {
-    redirect("/teacher");
   }
 
   return (

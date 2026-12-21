@@ -1,10 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { AlertCircle, ArrowRight, BookOpen, CheckCircle2, FileText, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  CheckCircle2,
+  FileText,
+  ImagePlus,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
-import { parseExamText, type DraftQuestion } from "@/lib/exam-parser";
+import { QuickPointModal } from "@/features/exams/QuickPointModal";
+import { parseExamText, serializeDraftToText, type DraftQuestion } from "@/lib/exam-parser";
 
 const SAMPLE_EXAM_TEXT = `Câu 1: Theo định luật II Newton, biểu thức nào sau đây đúng khi vật khối lượng $m$ chịu tác dụng hợp lực $F$? (0.5đ)
 *A. $F = m \\cdot a$
@@ -27,6 +37,111 @@ Câu 4: [Tự luận] Trình bày ngắn gọn định nghĩa động lượng c
 
 const CHOICE_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
+async function uploadImageBlob(file: Blob, fileName = "pasted-image.png"): Promise<string | null> {
+  const fd = new FormData();
+  fd.append("file", file, fileName);
+  const res = await fetch("/api/v1/uploads", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data?.error?.message || "Tải ảnh thất bại.");
+  }
+  return data?.asset?.url ?? null;
+}
+
+function dataUrlToBlob(dataUrl: string): { blob: Blob; ext: string } | null {
+  const match = /^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,([A-Za-z0-9+/=]+)$/i.exec(
+    dataUrl.trim()
+  );
+  if (!match) return null;
+  const mime = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+  const binStr = atob(match[2]);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i += 1) {
+    bytes[i] = binStr.charCodeAt(i);
+  }
+  const ext = mime.split("/")[1] === "jpeg" ? "jpg" : mime.split("/")[1] || "png";
+  return { blob: new Blob([bytes], { type: mime }), ext };
+}
+
+function highlightInlineTokens(text: string): React.ReactNode {
+  const tokenRegex =
+    /(!\[[^\]]*\]\((?:\/api\/v1\/uploads\/|https?:\/\/)[^)\s]+\)|\[(?:Nhiều đáp án|Tự luận|Đúng\s*\/?\s*Sai)\]|\(\d+(?:[.,]\d+)?\s*(?:đ|điểm|diem|pts?)\)|\*[A-F][.)]\s|[A-F][.)]\s)/gi;
+
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let keyIdx = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const tok = match[0];
+    if (tok.startsWith("![")) {
+      parts.push(
+        <span key={keyIdx++} className="rounded bg-[#E6F0EF] px-0.5 font-medium text-[#0F3D3E]">
+          {tok}
+        </span>
+      );
+    } else if (tok.startsWith("[") || tok.startsWith("(")) {
+      parts.push(
+        <span key={keyIdx++} className="font-semibold text-[#B45309]">
+          {tok}
+        </span>
+      );
+    } else if (tok.startsWith("*")) {
+      parts.push(
+        <span
+          key={keyIdx++}
+          className="rounded bg-[#E6F0EF] px-0.5 font-bold text-[#B9382C]"
+        >
+          {tok}
+        </span>
+      );
+    } else {
+      parts.push(
+        <span key={keyIdx++} className="font-semibold text-[#B9382C]">
+          {tok}
+        </span>
+      );
+    }
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
+function highlightLine(line: string): React.ReactNode {
+  if (!line) return "\u00A0";
+
+  const qMatch = /^((?:Câu|Bài)\s*\d+\s*[:.)]\s*)(.*)$/i.exec(line);
+  if (qMatch) {
+    return (
+      <>
+        <span className="font-bold text-[#0F3D3E]">{qMatch[1]}</span>
+        {highlightInlineTokens(qMatch[2])}
+      </>
+    );
+  }
+
+  const expMatch = /^((?:Lời giải|Giải thích|Hướng dẫn giải|Đáp án(?:\s*đúng)?)\s*[:.]\s*)(.*)$/i.exec(
+    line
+  );
+  if (expMatch) {
+    return (
+      <>
+        <span className="font-semibold text-[#2D6A4F]">{expMatch[1]}</span>
+        {highlightInlineTokens(expMatch[2])}
+      </>
+    );
+  }
+
+  return highlightInlineTokens(line);
+}
+
 export function TextExamEditor({
   initialText = "",
   defaultTopic,
@@ -39,7 +154,20 @@ export function TextExamEditor({
   const [rawText, setRawText] = React.useState(initialText || SAMPLE_EXAM_TEXT);
   const [debouncedText, setDebouncedText] = React.useState(rawText);
   const [guideOpen, setGuideOpen] = React.useState(false);
+  const [quickPointOpen, setQuickPointOpen] = React.useState(false);
+  const [uploadingImg, setUploadingImg] = React.useState(false);
+  const [imgError, setImgError] = React.useState<string | null>(null);
+
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const highlightRef = React.useRef<HTMLPreElement | null>(null);
+  const gutterRef = React.useRef<HTMLDivElement | null>(null);
+  const imageInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    if (initialText) {
+      setRawText(initialText);
+    }
+  }, [initialText]);
 
   React.useEffect(() => {
     const timer = setTimeout(() => setDebouncedText(rawText), 150);
@@ -53,6 +181,19 @@ export function TextExamEditor({
 
   const totalPoints = parsed.questions.reduce((acc, q) => acc + q.points, 0);
   const warningCount = parsed.questions.filter((q) => q.warnings.length > 0).length;
+  const lines = React.useMemo(() => rawText.split("\n"), [rawText]);
+
+  const syncScroll = () => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    if (highlightRef.current) {
+      highlightRef.current.scrollTop = ta.scrollTop;
+      highlightRef.current.scrollLeft = ta.scrollLeft;
+    }
+    if (gutterRef.current) {
+      gutterRef.current.scrollTop = ta.scrollTop;
+    }
+  };
 
   const insertSnippet = (snippet: string) => {
     const el = textareaRef.current;
@@ -68,6 +209,87 @@ export function TextExamEditor({
       el.focus();
       el.setSelectionRange(start + snippet.length, start + snippet.length);
     });
+  };
+
+  const handleInsertImageFile = async (file: File) => {
+    setImgError(null);
+    setUploadingImg(true);
+    try {
+      const url = await uploadImageBlob(file, file.name);
+      if (url) {
+        insertSnippet(`\n![Hình minh họa](${url})\n`);
+      }
+    } catch (err) {
+      setImgError(err instanceof Error ? err.message : "Không thể tải ảnh lên.");
+    } finally {
+      setUploadingImg(false);
+    }
+  };
+
+  const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const imageItems = items.filter((item) => item.type.startsWith("image/"));
+
+    if (imageItems.length > 0) {
+      e.preventDefault();
+      setImgError(null);
+      setUploadingImg(true);
+      try {
+        const urls: string[] = [];
+        for (const item of imageItems) {
+          const file = item.getAsFile();
+          if (!file) continue;
+          const url = await uploadImageBlob(file, file.name || "pasted.png");
+          if (url) urls.push(`![Hình minh họa](${url})`);
+        }
+        if (urls.length > 0) {
+          insertSnippet(`\n${urls.join("\n")}\n`);
+        }
+      } catch (err) {
+        setImgError(err instanceof Error ? err.message : "Không thể tải ảnh dán từ clipboard.");
+      } finally {
+        setUploadingImg(false);
+      }
+      return;
+    }
+
+    const html = e.clipboardData?.getData("text/html") ?? "";
+    if (html && /<img\b[^>]*src=["']data:image\//i.test(html)) {
+      e.preventDefault();
+      setImgError(null);
+      setUploadingImg(true);
+      try {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, "text/html");
+        const imgs = Array.from(doc.querySelectorAll("img"));
+
+        for (const img of imgs) {
+          const src = img.getAttribute("src") ?? "";
+          const parsedData = dataUrlToBlob(src);
+          let replacementText = "";
+          if (parsedData) {
+            const url = await uploadImageBlob(parsedData.blob, `word-paste.${parsedData.ext}`);
+            if (url) {
+              replacementText = `\n![Hình minh họa](${url})\n`;
+            }
+          }
+          const textNode = doc.createTextNode(replacementText);
+          img.replaceWith(textNode);
+        }
+
+        const extracted = (doc.body.innerText || doc.body.textContent || "")
+          .replace(/\r\n?/g, "\n")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        if (extracted) {
+          insertSnippet(extracted);
+        }
+      } catch (err) {
+        setImgError(err instanceof Error ? err.message : "Không thể xử lý ảnh khi dán từ Word.");
+      } finally {
+        setUploadingImg(false);
+      }
+    }
   };
 
   const nextNum = parsed.questions.length + 1;
@@ -118,6 +340,37 @@ export function TextExamEditor({
           <Button
             type="button"
             size="sm"
+            variant="secondary"
+            disabled={uploadingImg}
+            onClick={() => imageInputRef.current?.click()}
+          >
+            <ImagePlus className="h-3.5 w-3.5" />
+            {uploadingImg ? "Đang tải ảnh..." : "+ Chèn ảnh"}
+          </Button>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleInsertImageFile(file);
+              e.target.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={parsed.questions.length === 0}
+            onClick={() => setQuickPointOpen(true)}
+          >
+            <Calculator className="h-3.5 w-3.5" />
+            Chia điểm nhanh
+          </Button>
+          <Button
+            type="button"
+            size="sm"
             variant="ghost"
             onClick={() => setRawText(SAMPLE_EXAM_TEXT)}
           >
@@ -135,6 +388,15 @@ export function TextExamEditor({
           {guideOpen ? "Ẩn hướng dẫn cú pháp" : "Hướng dẫn cú pháp"}
         </button>
       </div>
+
+      {imgError ? (
+        <div
+          role="alert"
+          className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+        >
+          {imgError}
+        </div>
+      ) : null}
 
       {guideOpen ? (
         <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] p-4 text-xs text-[#1A1918] space-y-1.5">
@@ -156,6 +418,9 @@ export function TextExamEditor({
               <code className="font-mono-num text-[#1A1918]">[Tự luận]</code>.
             </li>
             <li>
+              Ảnh minh họa: bấm <strong>+ Chèn ảnh</strong> hoặc dán trực tiếp (<code className="font-mono-num text-[#1A1918]">Ctrl+V</code>) ảnh chụp màn hình / nội dung từ Word.
+            </li>
+            <li>
               Công thức toán viết trong cặp dấu <code className="font-mono-num text-[#1A1918]">$...$</code>, lời giải bắt đầu bằng{" "}
               <code className="font-mono-num text-[#1A1918]">Lời giải:</code>.
             </li>
@@ -169,16 +434,47 @@ export function TextExamEditor({
           <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3">
             <div className="mb-2 flex items-center justify-between text-xs text-[#57534E]">
               <span className="font-medium text-[#1A1918]">Trình soạn thảo văn bản đề thi</span>
-              <span>Cập nhật xem trước trực tiếp</span>
+              <span>Hỗ trợ tô màu cú pháp & dán ảnh Ctrl+V</span>
             </div>
-            <textarea
-              ref={textareaRef}
-              rows={20}
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              placeholder="Dán hoặc gõ nội dung đề thi tại đây..."
-              className="font-mono-num w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs leading-6 text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
-            />
+
+            <div className="flex h-[520px] overflow-hidden rounded border border-[#E4DDD0] bg-[#FAF7F2] focus-within:ring-2 focus-within:ring-[#0F3D3E]">
+              {/* Gutter line numbers */}
+              <div
+                ref={gutterRef}
+                aria-hidden="true"
+                className="font-mono-num w-10 shrink-0 select-none overflow-hidden border-r border-[#E4DDD0] bg-[#F2ECE1] py-3 pr-2 text-right text-xs leading-6 text-[#8C857B]"
+              >
+                {lines.map((_, i) => (
+                  <div key={i}>{i + 1}</div>
+                ))}
+              </div>
+
+              {/* Synchronized Highlight Overlay + Transparent Textarea */}
+              <div className="relative flex-1 overflow-hidden">
+                <pre
+                  ref={highlightRef}
+                  aria-hidden="true"
+                  className="font-mono-num pointer-events-none h-full w-full overflow-hidden whitespace-pre-wrap break-words p-3 text-xs leading-6 text-[#1A1918]"
+                >
+                  {lines.map((line, i) => (
+                    <React.Fragment key={i}>
+                      {highlightLine(line)}
+                      {i < lines.length - 1 ? "\n" : null}
+                    </React.Fragment>
+                  ))}
+                </pre>
+                <textarea
+                  ref={textareaRef}
+                  value={rawText}
+                  onChange={(e) => setRawText(e.target.value)}
+                  onScroll={syncScroll}
+                  onPaste={handlePaste}
+                  spellCheck={false}
+                  placeholder="Dán hoặc gõ nội dung đề thi tại đây (hỗ trợ dán ảnh Ctrl+V)..."
+                  className="font-mono-num absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent p-3 text-xs leading-6 text-transparent caret-[#1A1918] selection:bg-[#0F3D3E]/20 focus:outline-none"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -225,7 +521,7 @@ export function TextExamEditor({
               </div>
             ) : null}
 
-            <div className="max-h-[480px] flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[500px] flex-1 space-y-3 overflow-y-auto pr-1">
               {parsed.questions.map((q, idx) => (
                 <div
                   key={q.clientId}
@@ -281,6 +577,15 @@ export function TextExamEditor({
           </div>
         </div>
       </div>
+
+      <QuickPointModal
+        open={quickPointOpen}
+        onClose={() => setQuickPointOpen(false)}
+        questions={parsed.questions}
+        onApply={(nextQuestions) => {
+          setRawText(serializeDraftToText(nextQuestions));
+        }}
+      />
     </div>
   );
 }

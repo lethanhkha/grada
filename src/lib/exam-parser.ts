@@ -117,6 +117,54 @@ export function distributePointsEvenly(questions: DraftQuestion[], totalTarget =
   });
 }
 
+export function distributePointsByType(
+  questions: DraftQuestion[],
+  targetsByType: Partial<Record<DraftQuestionType, number>>
+): DraftQuestion[] {
+  if (questions.length === 0) return [];
+  const nextPoints = new Map<number, number>();
+
+  const types: DraftQuestionType[] = [
+    "SINGLE_CHOICE",
+    "MULTIPLE_CHOICE",
+    "TRUE_FALSE",
+    "ESSAY",
+  ];
+
+  for (const type of types) {
+    const target = targetsByType[type];
+    if (typeof target !== "number" || !Number.isFinite(target) || target <= 0) {
+      continue;
+    }
+    const indices = questions
+      .map((q, idx) => (q.type === type ? idx : -1))
+      .filter((idx) => idx >= 0);
+    if (indices.length === 0) continue;
+
+    const base = Math.floor((target / indices.length) * 100) / 100;
+    let running = 0;
+
+    indices.forEach((qIdx, pos) => {
+      let pts: number;
+      if (pos === indices.length - 1) {
+        pts = Math.round((target - running) * 100) / 100;
+        if (pts <= 0) pts = 0.01;
+      } else {
+        pts = base > 0 ? base : 0.01;
+        running = Math.round((running + pts) * 100) / 100;
+      }
+      nextPoints.set(qIdx, pts);
+    });
+  }
+
+  return questions.map((q, idx) => {
+    const pts = nextPoints.get(idx);
+    if (pts === undefined) return q;
+    const next = { ...q, points: pts };
+    return { ...next, warnings: validateDraftQuestion(next) };
+  });
+}
+
 function escapeHtmlBasic(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -124,13 +172,24 @@ function escapeHtmlBasic(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
+function convertMarkdownImagesToHtml(line: string): string {
+  return line.replace(
+    /!\[([^\]]*)\]\(((?:\/api\/v1\/uploads\/|https?:\/\/)[^)\s]+)\)/gi,
+    (_m, alt: string, src: string) => {
+      const safeAlt = alt.replace(/"/g, "&quot;") || "Hình minh họa";
+      return `<img src="${src}" alt="${safeAlt}" />`;
+    }
+  );
+}
+
 function linesToHtml(lines: string[]): string {
   const cleaned = lines.map((l) => l.trim()).filter(Boolean);
   if (cleaned.length === 0) return "";
   return cleaned
     .map((line) => {
+      const withImgs = convertMarkdownImagesToHtml(line);
       // Preserve safe inline <img> tags while escaping plain text around them
-      const parts = line.split(/(<img\b[^>]*>)/gi);
+      const parts = withImgs.split(/(<img\b[^>]*>)/gi);
       const rendered = parts
         .map((part) => {
           if (/^<img\b/i.test(part)) return part;
@@ -421,6 +480,33 @@ export function parseExamHtml(
   return parseExamText(textWithImg, options);
 }
 
+function htmlToEditableText(html: string): string {
+  const withMdImgs = html.replace(/<img\b([^>]*)>/gi, (_full, attrs: string) => {
+    const srcMatch = /\bsrc=["']([^"']+)["']/i.exec(attrs);
+    if (!srcMatch) return "";
+    const altMatch = /\balt=["']([^"']*)["']/i.exec(attrs);
+    const alt = altMatch?.[1]?.trim() || "Hình minh họa";
+    return `\n![${alt}](${srcMatch[1]})\n`;
+  });
+
+  return withMdImgs
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
 export function serializeDraftToText(questions: DraftQuestion[]): string {
   const letters = ["A", "B", "C", "D", "E", "F"];
   return questions
@@ -434,18 +520,21 @@ export function serializeDraftToText(questions: DraftQuestion[]): string {
               ? "[Đúng/Sai] "
               : "";
       const ptsTag = q.points !== 1 ? ` (${q.points}đ)` : "";
-      const stem = stripHtmlToPlainText(q.contentHtml);
-      const lines = [`Câu ${idx + 1}: ${typeTag}${stem}${ptsTag}`];
+      const stem = htmlToEditableText(q.contentHtml);
+      const stemLines = stem.split("\n");
+      const firstLine = stemLines[0] ?? "";
+      const restStemLines = stemLines.slice(1);
+      const lines = [`Câu ${idx + 1}: ${typeTag}${firstLine}${ptsTag}`, ...restStemLines];
 
       if (q.type !== "ESSAY") {
         q.choices.forEach((c, cIdx) => {
           const letter = letters[cIdx] ?? String(cIdx + 1);
           const prefix = c.isCorrect ? `*${letter}.` : `${letter}.`;
-          lines.push(`${prefix} ${stripHtmlToPlainText(c.content)}`);
+          lines.push(`${prefix} ${htmlToEditableText(c.content)}`);
         });
       }
 
-      const exp = stripHtmlToPlainText(q.explanation);
+      const exp = htmlToEditableText(q.explanation);
       if (exp) {
         lines.push(`Lời giải: ${exp}`);
       }
