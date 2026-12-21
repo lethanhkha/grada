@@ -13,7 +13,9 @@ import {
   PenLine,
   X,
 } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { EXIT_TRANSITION, SHEET_TRANSITION, TAB_SPRING } from "@/lib/motion";
 import { signOut } from "@/server/auth/client";
 
 const TEACHER_NAV = [
@@ -65,18 +67,25 @@ export function FixedTeacherSidebar({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`flex items-center justify-between rounded px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`relative flex items-center justify-between rounded px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
                   isActive
-                    ? "border-l-2 border-[#0F3D3E] bg-[#FFFDF9] text-[#0F3D3E]"
+                    ? "text-[#0F3D3E]"
                     : "text-[#57534E] hover:bg-[#FAF7F2] hover:text-[#1A1918]"
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                {isActive ? (
+                  <m.span
+                    layoutId="teacher-nav-active"
+                    transition={TAB_SPRING}
+                    className="absolute inset-0 rounded border-l-2 border-[#0F3D3E] bg-[#FFFDF9]"
+                  />
+                ) : null}
+                <span className="relative z-10 flex items-center gap-2.5">
                   <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                   <span>{item.label}</span>
                 </span>
                 {item.showBadge && pendingGradingCount > 0 ? (
-                  <span className="font-mono-num rounded bg-[#B9382C] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#FFFDF9]">
+                  <span className="font-mono-num relative z-10 rounded bg-[#B9382C] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#FFFDF9]">
                     {pendingGradingCount}
                   </span>
                 ) : null}
@@ -125,12 +134,29 @@ export function FixedTeacherSidebar({
         </button>
       </div>
 
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden">
-          <div className="w-64">{navContent}</div>
-          <div className="flex-1 bg-[#1A1918]/30" onClick={() => setMobileOpen(false)} />
-        </div>
-      ) : null}
+      <AnimatePresence>
+        {mobileOpen ? (
+          <div className="fixed inset-0 z-40 flex lg:hidden">
+            <m.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%", transition: EXIT_TRANSITION }}
+              transition={SHEET_TRANSITION}
+              className="relative z-10 w-64"
+            >
+              {navContent}
+            </m.div>
+            <m.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="flex-1 bg-[#1A1918]/30"
+              onClick={() => setMobileOpen(false)}
+            />
+          </div>
+        ) : null}
+      </AnimatePresence>
 
       <aside className="hidden w-60 shrink-0 lg:block">{navContent}</aside>
     </>

@@ -3,10 +3,12 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { Download, PenLine } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { FAST_TRANSITION, PAPER_TRANSITION, SHEET_TRANSITION, TAB_SPRING } from "@/lib/motion";
 
 type StatsPayload = {
   assignmentTitle: string;
@@ -154,24 +156,38 @@ export function TeacherGradingClient() {
             <button
               type="button"
               onClick={() => setTab("grade")}
-              className={`pb-1 font-medium cursor-pointer ${
+              className={`relative pb-1.5 font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "grade"
-                  ? "border-b-2 border-[#B9382C] text-[#B9382C]"
+                  ? "text-[#B9382C]"
                   : "text-[#57534E] hover:text-[#1A1918]"
               }`}
             >
               Chấm bài tự luận
+              {tab === "grade" ? (
+                <m.span
+                  layoutId="grading-tab-indicator"
+                  transition={TAB_SPRING}
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[#B9382C]"
+                />
+              ) : null}
             </button>
             <button
               type="button"
               onClick={() => setTab("stats")}
-              className={`pb-1 font-medium cursor-pointer ${
+              className={`relative pb-1.5 font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "stats"
-                  ? "border-b-2 border-[#0F3D3E] text-[#0F3D3E]"
+                  ? "text-[#0F3D3E]"
                   : "text-[#57534E] hover:text-[#1A1918]"
               }`}
             >
               Thống kê & Chưa nộp
+              {tab === "stats" ? (
+                <m.span
+                  layoutId="grading-tab-indicator"
+                  transition={TAB_SPRING}
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                />
+              ) : null}
             </button>
           </div>
         </div>
@@ -203,8 +219,16 @@ export function TeacherGradingClient() {
         ))}
       </div>
 
-      {tab === "stats" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <AnimatePresence mode="wait" initial={false}>
+        {tab === "stats" ? (
+          <m.div
+            key="tab-stats"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={PAPER_TRANSITION}
+            className="grid grid-cols-1 gap-6 lg:grid-cols-2"
+          >
           <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
             <h2 className="mb-4 font-editorial text-lg font-semibold text-[#1A1918]">
               Phân bố điểm
@@ -238,7 +262,7 @@ export function TeacherGradingClient() {
               </ul>
             )}
           </div>
-        </div>
+        </m.div>
       ) : subs.attempts.length === 0 ? (
         <EmptyState
           title="Chưa có bài nộp nào"
@@ -250,7 +274,14 @@ export function TeacherGradingClient() {
           description="Hệ thống đã chấm điểm tự động toàn bộ bài làm. Bạn có thể xem tab Thống kê hoặc Xuất CSV."
         />
       ) : (
-        <div className="space-y-4">
+        <m.div
+          key="tab-grade"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={PAPER_TRANSITION}
+          className="space-y-4"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm">
               <span className="text-[#57534E]">Bài làm của:</span>
@@ -268,8 +299,16 @@ export function TeacherGradingClient() {
             </div>
           </div>
 
-          {activeAttempt ? (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <AnimatePresence mode="wait" initial={false}>
+            {activeAttempt ? (
+              <m.div
+                key={activeAttempt.id}
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -8 }}
+                transition={SHEET_TRANSITION}
+                className="grid grid-cols-1 gap-6 lg:grid-cols-12"
+              >
               {/* Cột trái: Tờ giấy thi có lề dọc đỏ nhạt */}
               <div className="lg:col-span-7 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6">
                 <div className="paper-margin-line pl-5 space-y-4">
@@ -336,18 +375,31 @@ export function TeacherGradingClient() {
                   />
                 </div>
 
-                {saveMsg ? (
-                  <p className="text-xs font-medium text-[#2D6A4F]">{saveMsg}</p>
-                ) : null}
+                <AnimatePresence>
+                  {saveMsg ? (
+                    <m.p
+                      key={saveMsg}
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={FAST_TRANSITION}
+                      className="text-xs font-medium text-[#2D6A4F]"
+                    >
+                      {saveMsg}
+                    </m.p>
+                  ) : null}
+                </AnimatePresence>
 
                 <Button type="submit" disabled={saving} className="w-full">
                   {saving ? "Đang lưu..." : "Lưu điểm & Chuyển bài tiếp theo"}
                 </Button>
               </form>
-            </div>
-          ) : null}
-        </div>
+            </m.div>
+            ) : null}
+          </AnimatePresence>
+        </m.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

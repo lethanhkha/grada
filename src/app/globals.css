@@ -23,6 +23,11 @@
 
   --status-warn: #B45309;
   --status-warn-tint: #FEF3C7;
+
+  --ease-paper-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ink: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur-normal: 220ms;
 }
 
 @layer base {
@@ -49,4 +54,83 @@
 
 .paper-margin-line {
   border-left: 2px solid rgba(185, 56, 44, 0.25);
+}
+
+::selection {
+  background-color: #E6F0EF;
+  color: #0F3D3E;
+}
+
+@keyframes paper-settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes paper-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes low-time-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(185, 56, 44, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(185, 56, 44, 0.18);
+  }
+}
+
+.animate-paper-settle {
+  animation: paper-settle var(--dur-normal) var(--ease-paper-out) both;
+}
+
+.paper-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(242, 236, 225, 0.72) 25%,
+    rgba(255, 253, 249, 0.95) 50%,
+    rgba(242, 236, 225, 0.72) 75%
+  );
+  background-size: 200% 100%;
+  animation: paper-shimmer 1.6s ease-in-out infinite;
+}
+
+.animate-low-time {
+  animation: low-time-pulse 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-paper-settle {
+    animation-name: paper-settle-reduced;
+    animation-duration: 120ms;
+  }
+
+  .paper-shimmer {
+    animation: none;
+    background: rgba(242, 236, 225, 0.75);
+  }
+
+  .animate-low-time {
+    animation: none;
+  }
+}
+
+@keyframes paper-settle-reduced {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

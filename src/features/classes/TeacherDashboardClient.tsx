@@ -3,10 +3,12 @@
 import * as React from "react";
 import Link from "next/link";
 import { Copy, Check, Plus, RefreshCw, Users } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { FAST_TRANSITION } from "@/lib/motion";
 
 type TeacherClassItem = {
   id: string;
@@ -166,11 +168,11 @@ export function TeacherDashboardClient() {
               </thead>
               <tbody className="divide-y divide-[#E4DDD0]">
                 {classes.map((cls) => (
-                  <tr key={cls.id} className="hover:bg-[#FAF7F2]/80">
+                  <tr key={cls.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
                     <td className="px-4 py-3.5 font-medium text-[#1A1918]">
                       <Link
                         href={`/teacher/classes/${cls.id}`}
-                        className="hover:text-[#0F3D3E] hover:underline"
+                        className="transition-colors duration-150 hover:text-[#0F3D3E] hover:underline"
                       >
                         {cls.name}
                       </Link>
@@ -192,13 +194,33 @@ export function TeacherDashboardClient() {
                           onClick={() =>
                             handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
                           }
-                          className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
+                          className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
                         >
-                          {copiedId === cls.id ? (
-                            <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
+                          <AnimatePresence mode="wait" initial={false}>
+                            {copiedId === cls.id ? (
+                              <m.span
+                                key="copied"
+                                initial={{ scale: 0.75, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                exit={{ scale: 0.75, opacity: 0 }}
+                                transition={FAST_TRANSITION}
+                                className="inline-flex"
+                              >
+                                <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                              </m.span>
+                            ) : (
+                              <m.span
+                                key="copy"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={FAST_TRANSITION}
+                                className="inline-flex"
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </m.span>
+                            )}
+                          </AnimatePresence>
                         </button>
                         <button
                           type="button"

@@ -24,7 +24,7 @@ export function StudentHeader({ studentName }: { studentName: string }) {
           <nav className="flex items-center gap-5" aria-label="Điều hướng học sinh">
             <Link
               href="/student"
-              className={`py-5 text-sm font-medium transition-colors ${
+              className={`py-5 text-sm font-medium transition-colors duration-150 ${
                 pathname === "/student"
                   ? "border-b-2 border-[#0F3D3E] text-[#0F3D3E]"
                   : "text-[#57534E] hover:text-[#1A1918]"
@@ -44,7 +44,7 @@ export function StudentHeader({ studentName }: { studentName: string }) {
             onClick={handleSignOut}
             title="Đăng xuất"
             aria-label="Đăng xuất"
-            className="inline-flex items-center gap-1.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#57534E] hover:border-[#CFC6B6] hover:text-[#B9382C]"
+            className="inline-flex items-center gap-1.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 py-1.5 text-xs font-medium text-[#57534E] transition-[border-color,color,transform] duration-150 active:scale-[0.98] hover:border-[#CFC6B6] hover:text-[#B9382C]"
           >
             <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span className="hidden sm:inline">Đăng xuất</span>

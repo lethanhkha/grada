@@ -4,9 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, Clock } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { FAST_TRANSITION } from "@/lib/motion";
 
 type StudentClass = {
   id: string;
@@ -145,15 +147,22 @@ export function StudentDashboardClient() {
             {joining ? "Đang kiểm tra..." : "Tham gia lớp"}
           </Button>
         </form>
-        {joinMessage ? (
-          <p
-            className={`mt-2.5 text-xs font-medium ${
-              joinMessage.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
-            }`}
-          >
-            {joinMessage.text}
-          </p>
-        ) : null}
+        <AnimatePresence>
+          {joinMessage ? (
+            <m.p
+              key={joinMessage.text}
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={FAST_TRANSITION}
+              className={`mt-2.5 text-xs font-medium ${
+                joinMessage.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+              }`}
+            >
+              {joinMessage.text}
+            </m.p>
+          ) : null}
+        </AnimatePresence>
       </section>
 
       {loading ? (
@@ -176,7 +185,7 @@ export function StudentDashboardClient() {
                 {classes.map((cls) => (
                   <div
                     key={cls.id}
-                    className="rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-5"
+                    className="rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-5 transition-colors duration-150 hover:border-[#CFC6B6]"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <BookOpen className="h-4 w-4 shrink-0 text-[#0F3D3E]" strokeWidth={1.75} />
@@ -225,7 +234,7 @@ export function StudentDashboardClient() {
                       const isOpen = now >= openAt && now <= closeAt;
 
                       return (
-                        <tr key={a.id} className="hover:bg-[#FAF7F2]/80">
+                        <tr key={a.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
                           <td className="px-4 py-3.5 font-medium text-[#1A1918]">{a.title}</td>
                           <td className="px-4 py-3.5 text-[#57534E]">{a.class.name}</td>
                           <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
@@ -270,9 +279,10 @@ export function StudentDashboardClient() {
                                   size="sm"
                                   disabled={startingId === a.id}
                                   onClick={() => handleStartExam(a.id)}
+                                  className="group"
                                 >
                                   {inProgress ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
-                                  <ArrowRight className="h-3.5 w-3.5" />
+                                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                                 </Button>
                               ) : null}
                             </div>

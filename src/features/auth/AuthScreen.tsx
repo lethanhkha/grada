@@ -4,9 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, FileCheck2, PenLine, ShieldCheck } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { FAST_TRANSITION, PAPER_TRANSITION, TAB_SPRING } from "@/lib/motion";
 import { authClient, signIn, signUp } from "@/server/auth/client";
 
 function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "register" }) {
@@ -81,7 +83,12 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
     <main className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4 py-10">
       <div className="grid w-full max-w-4xl grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
         {/* Cột trái: Trang bìa tập đề thi học thuật */}
-        <section className="lg:col-span-6 lg:pr-6">
+        <m.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={PAPER_TRANSITION}
+          className="lg:col-span-6 lg:pr-6"
+        >
           <GradaWordmark href="/" />
           <div className="my-5 h-px w-full bg-[#E4DDD0]" />
           <h1 className="font-editorial text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#1A1918] sm:text-4xl">
@@ -105,10 +112,15 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
               <span>Chấm tự luận bút đỏ trên bài làm & thống kê điểm tức thì</span>
             </li>
           </ul>
-        </section>
+        </m.section>
 
         {/* Cột phải: Thẻ giấy form #FFFDF9 */}
-        <section className="lg:col-span-6">
+        <m.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...PAPER_TRANSITION, delay: 0.06 }}
+          className="lg:col-span-6"
+        >
           <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 sm:p-8">
             <div className="mb-6 flex border-b border-[#E4DDD0]">
               <button
@@ -117,13 +129,20 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                   setMode("login");
                   setError(null);
                 }}
-                className={`flex-1 pb-3 text-sm font-medium transition-colors cursor-pointer ${
+                className={`relative flex-1 pb-3 text-sm font-medium transition-colors duration-150 cursor-pointer ${
                   mode === "login"
-                    ? "border-b-2 border-[#0F3D3E] text-[#0F3D3E]"
+                    ? "text-[#0F3D3E]"
                     : "text-[#57534E] hover:text-[#1A1918]"
                 }`}
               >
                 Đăng nhập
+                {mode === "login" ? (
+                  <m.span
+                    layoutId="auth-tab-underline"
+                    transition={TAB_SPRING}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                  />
+                ) : null}
               </button>
               <button
                 type="button"
@@ -131,13 +150,20 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                   setMode("register");
                   setError(null);
                 }}
-                className={`flex-1 pb-3 text-sm font-medium transition-colors cursor-pointer ${
+                className={`relative flex-1 pb-3 text-sm font-medium transition-colors duration-150 cursor-pointer ${
                   mode === "register"
-                    ? "border-b-2 border-[#0F3D3E] text-[#0F3D3E]"
+                    ? "text-[#0F3D3E]"
                     : "text-[#57534E] hover:text-[#1A1918]"
                 }`}
               >
                 Đăng ký
+                {mode === "register" ? (
+                  <m.span
+                    layoutId="auth-tab-underline"
+                    transition={TAB_SPRING}
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                  />
+                ) : null}
               </button>
             </div>
 
@@ -253,14 +279,21 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                 </div>
               ) : null}
 
-              {error ? (
-                <div
-                  role="alert"
-                  className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
-                >
-                  {error}
-                </div>
-              ) : null}
+              <AnimatePresence>
+                {error ? (
+                  <m.div
+                    key={error}
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={FAST_TRANSITION}
+                    role="alert"
+                    className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+                  >
+                    {error}
+                  </m.div>
+                ) : null}
+              </AnimatePresence>
 
               <Button type="submit" disabled={loading} className="w-full">
                 {loading
@@ -271,7 +304,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
               </Button>
             </form>
           </div>
-        </section>
+        </m.section>
       </div>
     </main>
   );

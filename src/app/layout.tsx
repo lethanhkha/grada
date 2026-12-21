@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono, Newsreader } from "next/font/google";
+import { MotionProvider } from "@/components/ui/MotionProvider";
 import "./globals.css";
 import "katex/dist/katex.min.css";
 
@@ -44,7 +45,7 @@ export default function RootLayout({
       className={`${newsreader.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#FAF7F2] text-[#1A1918] antialiased">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

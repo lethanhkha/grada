@@ -11,11 +11,13 @@ import {
   ListChecks,
   WifiOff,
 } from "lucide-react";
+import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
 import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
 import { Modal } from "@/components/ui/Modal";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { EASE_PAPER_OUT } from "@/lib/motion";
 
 type ExamQuestionDto = {
   id: string;
@@ -59,6 +61,7 @@ export function ExamRoomClient() {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [currentIdx, setCurrentIdx] = React.useState(0);
+  const [navDir, setNavDir] = React.useState<1 | -1>(1);
   const [drafts, setDrafts] = React.useState<LocalDraft>({});
   const [remainingSec, setRemainingSec] = React.useState<number>(0);
   const [saveStatus, setSaveStatus] = React.useState<"saved" | "saving" | "offline">("saved");
@@ -231,6 +234,7 @@ export function ExamRoomClient() {
     if (currQ && dirtySetRef.current.has(currQ.id) && drafts[currQ.id]) {
       void flushQuestion(currQ.id, drafts[currQ.id]!);
     }
+    setNavDir(nextIdx >= currentIdx ? 1 : -1);
     setCurrentIdx(nextIdx);
     setMobileOmrOpen(false);
   };
@@ -301,7 +305,7 @@ export function ExamRoomClient() {
         {/* Thước đo tiến độ */}
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded bg-[#F2ECE1]">
           <div
-            className="h-full bg-[#0F3D3E] transition-all"
+            className="h-full bg-[#0F3D3E] transition-[width] duration-300 ease-[var(--ease-paper-out)]"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -348,7 +352,7 @@ export function ExamRoomClient() {
               key={q.id}
               type="button"
               onClick={() => navigateTo(idx)}
-              className={`font-mono-num h-9 rounded text-xs font-semibold transition-all cursor-pointer ${cls}`}
+              className={`font-mono-num h-9 rounded text-xs font-semibold transition-[background-color,color,border-color,transform,box-shadow] duration-150 active:scale-95 cursor-pointer ${cls}`}
             >
               {idx + 1}
             </button>
@@ -389,9 +393,9 @@ export function ExamRoomClient() {
             </span>
 
             <div
-              className={`font-mono-num inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-base font-semibold ${
+              className={`font-mono-num inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-base font-semibold transition-colors duration-200 ${
                 isLowTime
-                  ? "border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
+                  ? "animate-low-time border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
                   : "border-[#E4DDD0] bg-[#F2ECE1] text-[#1A1918]"
               }`}
             >
@@ -409,73 +413,85 @@ export function ExamRoomClient() {
       <main className="mx-auto grid max-w-5xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
         {/* Cột trái: Tờ giấy thi */}
         <section className="lg:col-span-8">
-          <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 sm:p-8">
-            <div className="flex items-center justify-between border-b border-[#E4DDD0] pb-3">
-              <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
-                Câu {currentIdx + 1} / {exam.questions.length}
-              </span>
-              <span className="font-mono-num text-xs text-[#57534E]">
-                ({currentQuestion.points} điểm)
-              </span>
-            </div>
+          <div className="overflow-hidden rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 sm:p-8">
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={currentQuestion.id}
+                initial={{ opacity: 0, x: navDir * 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: navDir * -10 }}
+                transition={{ duration: 0.18, ease: EASE_PAPER_OUT }}
+              >
+                <div className="flex items-center justify-between border-b border-[#E4DDD0] pb-3">
+                  <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
+                    Câu {currentIdx + 1} / {exam.questions.length}
+                  </span>
+                  <span className="font-mono-num text-xs text-[#57534E]">
+                    ({currentQuestion.points} điểm)
+                  </span>
+                </div>
 
-            <div className="mt-5 max-w-[72ch]">
-              <MathContent
-                html={currentQuestion.contentHtml}
-                className="text-base leading-[1.65]"
-              />
-            </div>
+                <div className="mt-5 max-w-[72ch]">
+                  <MathContent
+                    html={currentQuestion.contentHtml}
+                    className="text-base leading-[1.65]"
+                  />
+                </div>
 
-            <div className="mt-6 space-y-3">
-              {currentQuestion.type === "ESSAY" ? (
-                <textarea
-                  rows={8}
-                  value={currentDraft.essayText}
-                  onChange={(e) =>
-                    updateAnswer(currentQuestion.id, { essayText: e.target.value })
-                  }
-                  placeholder="Trình bày câu trả lời tự luận của bạn tại đây..."
-                  className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
-                />
-              ) : (
-                currentQuestion.choices.map((choice, cIdx) => {
-                  const selected = currentDraft.selectedChoiceIds.includes(choice.id);
-                  const letter = String.fromCharCode(65 + cIdx);
-                  return (
-                    <button
-                      key={choice.id}
-                      type="button"
-                      onClick={() => {
-                        if (currentQuestion.type === "MULTIPLE_CHOICE") {
-                          const nextIds = selected
-                            ? currentDraft.selectedChoiceIds.filter((id) => id !== choice.id)
-                            : [...currentDraft.selectedChoiceIds, choice.id];
-                          updateAnswer(currentQuestion.id, { selectedChoiceIds: nextIds });
-                        } else {
-                          updateAnswer(currentQuestion.id, { selectedChoiceIds: [choice.id] });
-                        }
-                      }}
-                      className={`flex w-full items-start gap-3 rounded border p-4 text-left transition-colors cursor-pointer ${
-                        selected
-                          ? "border-[#0F3D3E] bg-[#E6F0EF]"
-                          : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#CFC6B6]"
-                      }`}
-                    >
-                      <span
-                        className={`font-mono-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold ${
-                          selected
-                            ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                            : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E]"
-                        }`}
-                      >
-                        {letter}
-                      </span>
-                      <MathContent html={choice.content} className="text-sm leading-relaxed" />
-                    </button>
-                  );
-                })
-              )}
-            </div>
+                <div className="mt-6 space-y-3">
+                  {currentQuestion.type === "ESSAY" ? (
+                    <textarea
+                      rows={8}
+                      value={currentDraft.essayText}
+                      onChange={(e) =>
+                        updateAnswer(currentQuestion.id, { essayText: e.target.value })
+                      }
+                      placeholder="Trình bày câu trả lời tự luận của bạn tại đây..."
+                      className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1A1918] transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+                    />
+                  ) : (
+                    currentQuestion.choices.map((choice, cIdx) => {
+                      const selected = currentDraft.selectedChoiceIds.includes(choice.id);
+                      const letter = String.fromCharCode(65 + cIdx);
+                      return (
+                        <button
+                          key={choice.id}
+                          type="button"
+                          onClick={() => {
+                            if (currentQuestion.type === "MULTIPLE_CHOICE") {
+                              const nextIds = selected
+                                ? currentDraft.selectedChoiceIds.filter((id) => id !== choice.id)
+                                : [...currentDraft.selectedChoiceIds, choice.id];
+                              updateAnswer(currentQuestion.id, { selectedChoiceIds: nextIds });
+                            } else {
+                              updateAnswer(currentQuestion.id, { selectedChoiceIds: [choice.id] });
+                            }
+                          }}
+                          className={`flex w-full items-start gap-3 rounded border p-4 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.995] cursor-pointer ${
+                            selected
+                              ? "border-[#0F3D3E] bg-[#E6F0EF]"
+                              : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#CFC6B6]"
+                          }`}
+                        >
+                          <m.span
+                            animate={selected ? { scale: [0.86, 1.05, 1] } : { scale: 1 }}
+                            transition={{ duration: 0.18, ease: EASE_PAPER_OUT }}
+                            className={`font-mono-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold transition-colors duration-150 ${
+                              selected
+                                ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
+                                : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E]"
+                            }`}
+                          >
+                            {letter}
+                          </m.span>
+                          <MathContent html={choice.content} className="text-sm leading-relaxed" />
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </m.div>
+            </AnimatePresence>
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#E4DDD0] pt-5">
               <Button
