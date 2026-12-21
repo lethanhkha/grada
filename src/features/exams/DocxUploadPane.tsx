@@ -84,7 +84,7 @@ export function DocxUploadPane({
           </h3>
           <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#57534E]">
             Kéo thả tệp Word (<code className="font-mono-num">.docx</code>, tối đa 5MB) vào đây
-            hoặc bấm nút bên dưới. Hệ thống tự nhận diện câu hỏi, đáp án đúng, ảnh minh họa và công thức KaTeX.
+            hoặc bấm nút bên dưới. Hệ thống tự nhận diện câu hỏi, đáp án đúng, ảnh nhúng (PNG, JPEG, WebP, GIF ≤ 5MB/ảnh) và công thức KaTeX.
           </p>
 
           <input

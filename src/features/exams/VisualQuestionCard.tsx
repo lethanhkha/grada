@@ -24,10 +24,23 @@ import {
 
 const CHOICE_LETTERS = ["A", "B", "C", "D", "E", "F"];
 
+function extractImageTags(html: string): Array<{ fullTag: string; src: string }> {
+  const results: Array<{ fullTag: string; src: string }> = [];
+  const regex = /<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(html)) !== null) {
+    if (match[1]) {
+      results.push({ fullTag: match[0], src: match[1] });
+    }
+  }
+  return results;
+}
+
 export function VisualQuestionCard({
   question,
   index,
   total,
+  highlighted = false,
   showReorder = true,
   showPoints = true,
   showTopicAndDifficulty = false,
@@ -40,6 +53,7 @@ export function VisualQuestionCard({
   question: DraftQuestion;
   index: number;
   total: number;
+  highlighted?: boolean;
   showReorder?: boolean;
   showPoints?: boolean;
   showTopicAndDifficulty?: boolean;
@@ -126,9 +140,7 @@ export function VisualQuestionCard({
     });
   };
 
-  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadImageFile = async (file: File) => {
     setUploading(true);
     setUploadError(null);
     try {
@@ -145,22 +157,54 @@ export function VisualQuestionCard({
         ? `${question.contentHtml}\n${imgSnippet}`
         : imgSnippet;
       updateWithValidation({ contentHtml: nextContent });
-      setPreviewOpen(true);
     } catch {
       setUploadError("Không thể kết nối máy chủ khi tải ảnh.");
     } finally {
       setUploading(false);
-      e.target.value = "";
     }
   };
+
+  const handleUploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadImageFile(file);
+    e.target.value = "";
+  };
+
+  const handleStemPaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const imgItem = items.find((item) => item.type.startsWith("image/"));
+    if (!imgItem) return;
+    const file = imgItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    await uploadImageFile(file);
+  };
+
+  const handleRemoveStemImage = (fullTag: string) => {
+    const nextHtml = question.contentHtml
+      .replace(fullTag, "")
+      .replace(/<p>\s*<\/p>/gi, "")
+      .trim();
+    updateWithValidation({ contentHtml: nextHtml });
+  };
+
+  const stemImages = React.useMemo(
+    () => extractImageTags(question.contentHtml),
+    [question.contentHtml]
+  );
 
   const hasWarning = question.warnings.length > 0;
 
   return (
     <article
       id={`studio-q-${question.clientId}`}
-      className={`rounded border bg-[#FFFDF9] p-4 transition-colors sm:p-5 ${
-        hasWarning ? "border-[#B9382C]/60" : "border-[#E4DDD0]"
+      className={`rounded border bg-[#FFFDF9] p-4 transition-all duration-200 sm:p-5 ${
+        highlighted
+          ? "border-[#B9382C] ring-2 ring-[#B9382C]/40"
+          : hasWarning
+            ? "border-[#B9382C]/60"
+            : "border-[#E4DDD0]"
       }`}
     >
       {/* Header */}
@@ -296,7 +340,7 @@ export function VisualQuestionCard({
               <span>{uploading ? "Đang tải..." : "Chèn ảnh"}</span>
               <input
                 type="file"
-                accept="image/png,image/jpeg,image/webp"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={handleUploadImage}
                 className="hidden"
               />
@@ -316,11 +360,39 @@ export function VisualQuestionCard({
           rows={3}
           value={question.contentHtml}
           onChange={(e) => updateWithValidation({ contentHtml: e.target.value })}
-          placeholder="Nhập nội dung câu hỏi... Ví dụ: Tính $I = \int_0^1 x^2 dx$"
+          onPaste={handleStemPaste}
+          placeholder="Nhập nội dung câu hỏi (có thể dán ảnh Ctrl+V)... Ví dụ: Tính $I = \int_0^1 x^2 dx$"
           className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-sm leading-relaxed text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
         />
 
         {uploadError ? <p className="text-xs text-[#B9382C]">{uploadError}</p> : null}
+
+        {stemImages.length > 0 ? (
+          <div className="flex flex-wrap gap-3 rounded border border-[#E4DDD0] bg-[#FAF7F2] p-2.5">
+            {stemImages.map((img, i) => (
+              <div
+                key={`${img.src}-${i}`}
+                className="group relative overflow-hidden rounded border border-[#E4DDD0] bg-[#FFFDF9] p-1"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={img.src}
+                  alt={`Ảnh minh họa ${i + 1}`}
+                  className="h-24 w-auto max-w-[220px] object-contain"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveStemImage(img.fullTag)}
+                  title="Gỡ ảnh này"
+                  className="mt-1 flex w-full items-center justify-center gap-1 rounded bg-[#FDF0EE] px-2 py-0.5 text-[11px] font-medium text-[#B9382C] hover:bg-[#B9382C] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Gỡ ảnh
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         {previewOpen && question.contentHtml.trim() ? (
           <div className="rounded border border-dashed border-[#CFC6B6] bg-[#FAF7F2] p-3">

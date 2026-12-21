@@ -293,6 +293,27 @@ export function ExamRoomClient() {
   const isLowTime = remainingSec < 300;
   const progressPct = Math.round((answeredCount / exam.questions.length) * 100);
 
+  const flaggedIndices = exam.questions
+    .map((q, idx) => (drafts[q.id]?.flagged ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  const unansweredIndices = exam.questions
+    .map((q, idx) => {
+      const d = drafts[q.id];
+      const done =
+        q.type === "ESSAY"
+          ? (d?.essayText.trim().length ?? 0) > 0
+          : (d?.selectedChoiceIds.length ?? 0) > 0;
+      return done ? -1 : idx;
+    })
+    .filter((idx) => idx >= 0);
+
+  const jumpNextInList = (indices: number[]) => {
+    if (indices.length === 0) return;
+    const next = indices.find((idx) => idx > currentIdx) ?? indices[0]!;
+    navigateTo(next);
+  };
+
   const omrPanel = (
     <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-4">
       <div>
@@ -326,6 +347,29 @@ export function ExamRoomClient() {
           <span className="h-3 w-3 rounded-[2px] bg-[#F2ECE1]" /> Chưa tô
         </span>
       </div>
+
+      {flaggedIndices.length > 0 || unansweredIndices.length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          {flaggedIndices.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => jumpNextInList(flaggedIndices)}
+              className="w-full rounded border border-[#B45309]/40 bg-[#FEF3C7] px-2.5 py-1.5 text-xs font-semibold text-[#B45309] transition-colors hover:bg-[#B45309] hover:text-[#FFFDF9] cursor-pointer"
+            >
+              Xem lại tiếp theo ({flaggedIndices.length})
+            </button>
+          ) : null}
+          {unansweredIndices.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => jumpNextInList(unansweredIndices)}
+              className="w-full rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-2.5 py-1.5 text-xs font-semibold text-[#0F3D3E] transition-colors hover:bg-[#0F3D3E] hover:text-[#FFFDF9] cursor-pointer"
+            >
+              Câu chưa làm ({unansweredIndices.length})
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-5 gap-2">
         {exam.questions.map((q, idx) => {

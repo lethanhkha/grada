@@ -147,7 +147,7 @@ export async function importDocxToDraft(principal: Principal, file: File) {
           };
         } catch {
           imageWarnings.push(
-            "Một số ảnh trong file .docx không phải định dạng PNG/JPEG/WebP hợp lệ hoặc vượt quá 5MB nên đã được bỏ qua."
+            "Một số ảnh trong file .docx không phải định dạng PNG/JPEG/WebP/GIF hợp lệ hoặc vượt quá 5MB nên đã được bỏ qua."
           );
           return { src: "" };
         }

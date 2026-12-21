@@ -5,7 +5,7 @@ import { AppError } from "@/server/http/errors";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5MB
 
-export type DetectedImageMime = "image/png" | "image/jpeg" | "image/webp";
+export type DetectedImageMime = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 export function detectImageMagicBytes(buffer: Buffer): DetectedImageMime | null {
   if (buffer.length < 12) return null;
@@ -37,6 +37,12 @@ export function detectImageMagicBytes(buffer: Buffer): DetectedImageMime | null 
     return "image/webp";
   }
 
+  // GIF: GIF87a or GIF89a
+  const gifSig = buffer.subarray(0, 6).toString("ascii");
+  if (gifSig === "GIF87a" || gifSig === "GIF89a") {
+    return "image/gif";
+  }
+
   return null;
 }
 
@@ -58,12 +64,19 @@ export async function saveValidatedImage(buffer: Buffer): Promise<{
   if (!mimeType) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "Tệp tải lên không phải ảnh PNG, JPEG hoặc WebP hợp lệ.",
+      "Tệp tải lên không phải ảnh PNG, JPEG, WebP hoặc GIF hợp lệ.",
       400
     );
   }
 
-  const ext = mimeType === "image/png" ? "png" : mimeType === "image/jpeg" ? "jpg" : "webp";
+  const ext =
+    mimeType === "image/png"
+      ? "png"
+      : mimeType === "image/jpeg"
+        ? "jpg"
+        : mimeType === "image/webp"
+          ? "webp"
+          : "gif";
   const storedName = `${crypto.randomUUID()}.${ext}`;
   const rootDir = getUploadRootDir();
   await fs.mkdir(rootDir, { recursive: true });

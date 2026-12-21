@@ -68,9 +68,33 @@ function ExamStudioInner() {
   const [bankModalOpen, setBankModalOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const [filterMode, setFilterMode] = React.useState<"all" | "warnings">("all");
+  const [highlightedClientId, setHighlightedClientId] = React.useState<string | null>(null);
+  const warningCursorRef = React.useRef<number>(-1);
+  const highlightTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const totalPoints = questions.reduce((acc, q) => acc + (Number(q.points) || 0), 0);
-  const invalidCount = questions.filter((q) => q.warnings.length > 0).length;
+  const warningQuestions = questions.filter((q) => q.warnings.length > 0);
+  const invalidCount = warningQuestions.length;
+
+  const jumpToQuestion = React.useCallback((clientId: string) => {
+    setFilterMode("all");
+    setHighlightedClientId(clientId);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => setHighlightedClientId(null), 1400);
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`studio-q-${clientId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, []);
+
+  const jumpToNextWarning = React.useCallback(() => {
+    if (warningQuestions.length === 0) return;
+    warningCursorRef.current = (warningCursorRef.current + 1) % warningQuestions.length;
+    const target = warningQuestions[warningCursorRef.current];
+    if (target) jumpToQuestion(target.clientId);
+  }, [warningQuestions, jumpToQuestion]);
 
   const handleSwitchMode = (nextMode: StudioMode) => {
     if (nextMode === "text" && questions.some((q) => q.contentHtml.trim())) {
@@ -161,6 +185,7 @@ function ExamStudioInner() {
       setSaveError(
         `Câu ${badIndex + 1} chưa hợp lệ: ${withWarnings[badIndex].warnings.join(" ")}`
       );
+      jumpToQuestion(withWarnings[badIndex].clientId);
       return;
     }
 
@@ -272,15 +297,26 @@ function ExamStudioInner() {
       </div>
 
       {importBanner ? (
-        <div className="flex items-center justify-between gap-3 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-4 py-2.5 text-xs text-[#0F3D3E]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-4 py-2.5 text-xs text-[#0F3D3E]">
           <span>{importBanner}</span>
-          <button
-            type="button"
-            onClick={() => setImportBanner(null)}
-            className="font-semibold hover:underline cursor-pointer"
-          >
-            Đóng
-          </button>
+          <div className="flex items-center gap-3">
+            {invalidCount > 0 ? (
+              <button
+                type="button"
+                onClick={jumpToNextWarning}
+                className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-2.5 py-1 font-semibold text-[#B9382C] hover:bg-[#B9382C] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+              >
+                Đi tới câu cần rà soát →
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setImportBanner(null)}
+              className="font-semibold hover:underline cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
         </div>
       ) : null}
 
@@ -296,50 +332,54 @@ function ExamStudioInner() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Left: Visual Question Cards */}
           <div className="space-y-4 lg:col-span-8">
-            {questions.map((q, idx) => (
-              <VisualQuestionCard
-                key={q.clientId}
-                question={q}
-                index={idx}
-                total={questions.length}
-                onChange={(next) =>
-                  setQuestions((prev) => prev.map((item, i) => (i === idx ? next : item)))
-                }
-                onMoveUp={() => {
-                  if (idx === 0) return;
-                  setQuestions((prev) => {
-                    const copy = [...prev];
-                    [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
-                    return copy;
-                  });
-                }}
-                onMoveDown={() => {
-                  if (idx === questions.length - 1) return;
-                  setQuestions((prev) => {
-                    const copy = [...prev];
-                    [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
-                    return copy;
-                  });
-                }}
-                onDuplicate={() => {
-                  const cloned: DraftQuestion = {
-                    ...q,
-                    clientId: createDraftId("q"),
-                    questionId: undefined,
-                    choices: q.choices.map((c) => ({ ...c, id: createDraftId("c") })),
-                  };
-                  setQuestions((prev) => [
-                    ...prev.slice(0, idx + 1),
-                    cloned,
-                    ...prev.slice(idx + 1),
-                  ]);
-                }}
-                onRemove={() => {
-                  if (questions.length <= 1) return;
-                  setQuestions((prev) => prev.filter((_, i) => i !== idx));
-                }}
-              />
-            ))}
+            {questions
+              .map((q, idx) => ({ q, idx }))
+              .filter(({ q }) => filterMode === "all" || q.warnings.length > 0)
+              .map(({ q, idx }) => (
+                <VisualQuestionCard
+                  key={q.clientId}
+                  question={q}
+                  index={idx}
+                  total={questions.length}
+                  highlighted={highlightedClientId === q.clientId}
+                  onChange={(next) =>
+                    setQuestions((prev) => prev.map((item, i) => (i === idx ? next : item)))
+                  }
+                  onMoveUp={() => {
+                    if (idx === 0) return;
+                    setQuestions((prev) => {
+                      const copy = [...prev];
+                      [copy[idx - 1], copy[idx]] = [copy[idx], copy[idx - 1]];
+                      return copy;
+                    });
+                  }}
+                  onMoveDown={() => {
+                    if (idx === questions.length - 1) return;
+                    setQuestions((prev) => {
+                      const copy = [...prev];
+                      [copy[idx], copy[idx + 1]] = [copy[idx + 1], copy[idx]];
+                      return copy;
+                    });
+                  }}
+                  onDuplicate={() => {
+                    const cloned: DraftQuestion = {
+                      ...q,
+                      clientId: createDraftId("q"),
+                      questionId: undefined,
+                      choices: q.choices.map((c) => ({ ...c, id: createDraftId("c") })),
+                    };
+                    setQuestions((prev) => [
+                      ...prev.slice(0, idx + 1),
+                      cloned,
+                      ...prev.slice(idx + 1),
+                    ]);
+                  }}
+                  onRemove={() => {
+                    if (questions.length <= 1) return;
+                    setQuestions((prev) => prev.filter((_, i) => i !== idx));
+                  }}
+                />
+              ))}
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
@@ -425,11 +465,7 @@ function ExamStudioInner() {
                       <button
                         key={q.clientId}
                         type="button"
-                        onClick={() => {
-                          document
-                            .getElementById(`studio-q-${q.clientId}`)
-                            ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                        }}
+                        onClick={() => jumpToQuestion(q.clientId)}
                         className={`font-mono-num h-8 rounded border text-xs font-semibold transition-colors cursor-pointer ${
                           hasWarn
                             ? "border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
@@ -441,6 +477,27 @@ function ExamStudioInner() {
                     );
                   })}
                 </div>
+
+                {invalidCount > 0 ? (
+                  <div className="mt-2 space-y-1.5 rounded border border-[#B9382C]/30 bg-[#FDF0EE] p-2.5">
+                    <button
+                      type="button"
+                      onClick={jumpToNextWarning}
+                      className="w-full rounded bg-[#B9382C] px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#992C22] transition-colors cursor-pointer"
+                    >
+                      Đi tới câu cần rà soát tiếp theo ({invalidCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFilterMode((prev) => (prev === "warnings" ? "all" : "warnings"))
+                      }
+                      className="w-full rounded border border-[#B9382C]/40 bg-[#FFFDF9] px-2.5 py-1 text-[11px] font-medium text-[#B9382C] hover:bg-[#FDF0EE] transition-colors cursor-pointer"
+                    >
+                      {filterMode === "warnings" ? "Hiện tất cả câu hỏi" : "Chỉ xem câu lỗi"}
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex items-center justify-between border-t border-[#E4DDD0] pt-3">
