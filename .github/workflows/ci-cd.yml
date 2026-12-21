@@ -137,8 +137,14 @@ jobs:
             cd /opt/apps
             docker compose build grada-web
             docker compose up -d grada-web
-            sleep 2
-            docker exec app-grada-web node node_modules/prisma/build/index.js db push --skip-generate
+            mkdir -p /opt/apps/grada-prisma
+            if [ ! -d /opt/apps/grada-prisma/node_modules/prisma ]; then
+              docker run --rm -v /opt/apps/grada-prisma:/work -w /work node:22-alpine npm install --no-save prisma@6.19.3
+            fi
+            docker run --rm --network web_net --env-file /opt/apps/grada-web/.env \
+              -v /opt/apps/grada-web/prisma:/work/prisma \
+              -v /opt/apps/grada-prisma/node_modules:/work/node_modules \
+              -w /work node:22-alpine node node_modules/prisma/build/index.js db push --skip-generate
             docker builder prune -f >/dev/null || true
             docker image prune -f >/dev/null || true
             sleep 3
