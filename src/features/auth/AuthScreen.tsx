@@ -167,6 +167,9 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
               </svg>
               Tiếp tục với Google
             </Button>
+            <p className="mt-2 text-center text-xs text-[#57534E]">
+              Tài khoản Google mới tạo sẽ mặc định là Sinh viên / Học sinh. Giảng viên vui lòng đăng ký bằng email.
+            </p>
 
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-[#E4DDD0]" />

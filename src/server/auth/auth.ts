@@ -7,6 +7,10 @@ import { checkRateLimit } from "@/server/rate-limit";
 
 const allowedSignupRoles = new Set(["STUDENT", "TEACHER"]);
 
+export function resolveOAuthDefaultRole(): "STUDENT" {
+  return "STUDENT";
+}
+
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
@@ -54,6 +58,9 @@ export const auth = betterAuth({
           google: {
             clientId: process.env.GOOGLE_CLIENT_ID,
             clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            mapProfileToUser: () => ({
+              role: resolveOAuthDefaultRole(),
+            }),
           },
         }
       : undefined,
@@ -109,6 +116,15 @@ export const auth = betterAuth({
           });
         }
         ctx.body = { ...body, role: requestedRole };
+      }
+
+      if (path.startsWith("/sign-in/social") || path.startsWith("/callback/")) {
+        if (ctx.body && typeof ctx.body === "object") {
+          const sanitized = { ...(ctx.body as Record<string, unknown>) };
+          delete sanitized.role;
+          delete sanitized.isLocked;
+          ctx.body = sanitized;
+        }
       }
 
       if (path === "/update-user") {
