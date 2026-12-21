@@ -35,7 +35,7 @@ export function StudentHeader({
   };
 
   return (
-    <header className="border-b border-[#E4DDD0] bg-[#FFFDF9]">
+    <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <GradaWordmark href="/student" />

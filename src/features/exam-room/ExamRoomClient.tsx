@@ -409,7 +409,7 @@ export function ExamRoomClient() {
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
       {/* Sticky Header tối giản chống nhiễu */}
-      <header className="sticky top-0 z-30 border-b border-[#E4DDD0] bg-[#FFFDF9]">
+      <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-3">
             <GradaWordmark href="/student" />
@@ -582,7 +582,7 @@ export function ExamRoomClient() {
 
         {/* Cột phải: Phiếu OMR trên desktop */}
         <aside className="hidden lg:col-span-4 lg:block">
-          <div className="sticky top-24">{omrPanel}</div>
+          <div className="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto">{omrPanel}</div>
         </aside>
       </main>
 

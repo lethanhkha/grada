@@ -58,12 +58,11 @@ export function FixedTeacherSidebar({
   };
 
   const navContent = (
-    <div className="flex h-full flex-col justify-between bg-[#F2ECE1] border-r border-[#E4DDD0]">
-      <div>
-        <div className="border-b border-[#E4DDD0] px-5 py-5">
-          <GradaWordmark href="/teacher" subtitle="Giảng viên" />
-        </div>
-        <nav className="space-y-1 p-3" aria-label="Điều hướng giảng viên">
+    <div className="flex h-full flex-col bg-[#F2ECE1] border-r border-[#E4DDD0]">
+      <div className="shrink-0 border-b border-[#E4DDD0] px-5 py-5">
+        <GradaWordmark href="/teacher" subtitle="Giảng viên" />
+      </div>
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3" aria-label="Điều hướng giảng viên">
           {TEACHER_NAV.map((item) => {
             const isActive = item.exact
               ? pathname === item.href
@@ -100,9 +99,8 @@ export function FixedTeacherSidebar({
             );
           })}
         </nav>
-      </div>
 
-      <div className="border-t border-[#E4DDD0] p-3">
+      <div className="shrink-0 border-t border-[#E4DDD0] p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             <UserProfilePopover
@@ -138,7 +136,7 @@ export function FixedTeacherSidebar({
 
   return (
     <>
-      <div className="flex items-center justify-between border-b border-[#E4DDD0] bg-[#F2ECE1] px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[#E4DDD0] bg-[#F2ECE1] px-4 py-3 lg:hidden">
         <GradaWordmark href="/teacher" subtitle="Giảng viên" />
         <button
           type="button"
@@ -174,7 +172,9 @@ export function FixedTeacherSidebar({
         ) : null}
       </AnimatePresence>
 
-      <aside className="hidden w-60 shrink-0 lg:block">{navContent}</aside>
+      <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:z-40 lg:block lg:h-screen">
+        {navContent}
+      </aside>
     </>
   );
 }

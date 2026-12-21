@@ -334,7 +334,7 @@ export function TeacherGradingClient() {
               {/* Cột phải: Khung chấm bút đỏ */}
               <form
                 onSubmit={handleSaveGrade}
-                className="lg:col-span-5 rounded border border-[#B9382C]/50 bg-[#FFFDF9] p-6 space-y-4"
+                className="lg:col-span-5 lg:sticky lg:top-6 lg:self-start rounded border border-[#B9382C]/50 bg-[#FFFDF9] p-6 space-y-4"
               >
                 <div className="flex items-center gap-2 text-[#B9382C]">
                   <PenLine className="h-4 w-4" />

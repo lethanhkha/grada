@@ -191,8 +191,8 @@ export function UserProfilePopover({
 
   const positionClass =
     placement === "top-left"
-      ? "bottom-full left-0 mb-2.5"
-      : "top-full right-0 mt-2.5";
+      ? "inset-x-4 bottom-4 sm:inset-auto sm:bottom-[68px] sm:left-3"
+      : "inset-x-4 bottom-4 sm:inset-auto sm:right-4 sm:top-[70px]";
 
   const motionOffset = placement === "top-left" ? 6 : -6;
   const verified = details?.emailVerified ?? emailVerified;
@@ -224,7 +224,7 @@ export function UserProfilePopover({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: motionOffset / 2, scale: 0.985, transition: EXIT_TRANSITION }}
             transition={PAPER_TRANSITION}
-            className={`fixed inset-x-4 bottom-4 z-50 sm:inset-auto sm:absolute ${positionClass} sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.12)]`}
+            className={`fixed z-50 ${positionClass} sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3.5">

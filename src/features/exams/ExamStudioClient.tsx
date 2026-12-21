@@ -409,7 +409,7 @@ function ExamStudioInner() {
 
           {/* Right: Sticky Control & OMR Navigator */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-6 space-y-4 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
+            <div className="sticky top-6 flex max-h-[calc(100vh-3rem)] flex-col space-y-4 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
               <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
                 Cấu hình tờ đề thi
               </h2>
@@ -458,7 +458,7 @@ function ExamStudioInner() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-6 gap-1.5">
+                <div className="grid max-h-56 grid-cols-6 gap-1.5 overflow-y-auto pr-1">
                   {questions.map((q, idx) => {
                     const hasWarn = q.warnings.length > 0;
                     return (

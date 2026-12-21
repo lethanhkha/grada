@@ -67,7 +67,7 @@ export function AdminDashboardClient() {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2]">
-      <header className="border-b border-[#E4DDD0] bg-[#FFFDF9]">
+      <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <GradaWordmark href="/admin" subtitle="Quản trị" />
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F3D3E]">
