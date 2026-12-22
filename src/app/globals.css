@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 :root {
+  --font-serif: "Newsreader";
+  --font-sans: "Be Vietnam Pro";
+  --font-mono: "JetBrains Mono";
+
   --paper-canvas: #FAF7F2;
   --paper-sheet: #FFFDF9;
   --paper-stone: #F2ECE1;
