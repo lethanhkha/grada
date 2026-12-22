@@ -2,14 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BookOpen,
   FileText,
   FolderKanban,
   LayoutDashboard,
-  LogOut,
   Menu,
   PenLine,
   X,
@@ -19,7 +18,6 @@ import { GradaWordmark } from "@/components/ui/GradaWordmark";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { UserProfilePopover } from "@/components/layout/UserProfilePopover";
 import { EXIT_TRANSITION, SHEET_TRANSITION, TAB_SPRING } from "@/lib/motion";
-import { signOut } from "@/server/auth/client";
 
 const TEACHER_NAV = [
   { href: "/teacher", label: "Tổng quan", shortLabel: "Tổng quan", icon: LayoutDashboard, exact: true },
@@ -43,7 +41,6 @@ export function FixedTeacherSidebar({
   pendingGradingCount?: number;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -61,12 +58,6 @@ export function FixedTeacherSidebar({
     .slice(-2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
-
-  const handleSignOut = async () => {
-    await signOut();
-    router.push("/login");
-    router.refresh();
-  };
 
   const navContent = (
     <div className="flex h-full flex-col bg-paper-stone border-r border-paper-rule">
@@ -122,35 +113,22 @@ export function FixedTeacherSidebar({
           <ArrowLeftRight className="h-3.5 w-3.5 text-accent-teal" strokeWidth={1.75} />
         </Link>
 
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <UserProfilePopover
-              name={teacherName}
-              email={teacherEmail}
-              role={teacherRole}
-              emailVerified={emailVerified}
-              placement="top-left"
-              triggerClassName="flex w-full min-w-0 items-center gap-2.5 rounded p-1.5 text-left transition-colors duration-150 hover:bg-paper-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal cursor-pointer"
-            >
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-paper-strong bg-paper-sheet text-xs font-semibold text-accent-teal">
-                {initials || "GV"}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-ink-primary">{teacherName}</p>
-                <p className="text-xs text-ink-secondary">Hồ sơ & tài khoản</p>
-              </div>
-            </UserProfilePopover>
+        <UserProfilePopover
+          name={teacherName}
+          email={teacherEmail}
+          role={teacherRole}
+          emailVerified={emailVerified}
+          placement="top-left"
+          triggerClassName="flex w-full min-w-0 items-center gap-2.5 rounded p-1.5 text-left transition-colors duration-150 hover:bg-paper-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal cursor-pointer"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-paper-strong bg-paper-sheet text-xs font-semibold text-accent-teal">
+            {initials || "GV"}
           </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-            className="rounded p-1.5 text-ink-secondary hover:bg-paper-canvas hover:text-accent-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal cursor-pointer"
-          >
-            <LogOut className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium text-ink-primary">{teacherName}</p>
+            <p className="text-xs text-ink-secondary">Hồ sơ & tài khoản</p>
+          </div>
+        </UserProfilePopover>
       </div>
     </div>
   );

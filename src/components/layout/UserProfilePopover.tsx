@@ -50,10 +50,43 @@ export function UserProfilePopover({
 
   const [mounted, setMounted] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const [desktopStyle, setDesktopStyle] = React.useState<React.CSSProperties | undefined>(
+    undefined
+  );
 
   React.useEffect(() => {
     setMounted(true);
   }, []);
+
+  const updatePosition = React.useCallback(() => {
+    if (typeof window === "undefined" || window.innerWidth < 640 || !containerRef.current) {
+      setDesktopStyle(undefined);
+      return;
+    }
+    const rect = containerRef.current.getBoundingClientRect();
+    if (placement === "top-left") {
+      setDesktopStyle({
+        bottom: Math.max(12, window.innerHeight - rect.top + 8),
+        left: Math.max(12, rect.left),
+      });
+    } else {
+      setDesktopStyle({
+        top: rect.bottom + 8,
+        right: Math.max(12, window.innerWidth - rect.right),
+      });
+    }
+  }, [placement]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, updatePosition]);
   const [tab, setTab] = React.useState<"profile" | "security">("profile");
   const [details, setDetails] = React.useState<ProfileDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = React.useState(false);
@@ -201,11 +234,6 @@ export function UserProfilePopover({
     router.refresh();
   };
 
-  const positionClass =
-    placement === "top-left"
-      ? "inset-x-3 bottom-3 sm:inset-auto sm:bottom-[68px] sm:left-3"
-      : "inset-x-3 bottom-3 sm:inset-auto sm:right-4 sm:top-[70px]";
-
   const motionOffset = placement === "top-left" ? 6 : -6;
   const verified = details?.emailVerified ?? emailVerified;
   const hasPassword = details?.hasPassword ?? true;
@@ -238,13 +266,14 @@ export function UserProfilePopover({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.16 }}
                     onClick={() => setOpen(false)}
-                    className="fixed inset-0 z-50 bg-ink-primary/35 sm:hidden"
+                    className="fixed inset-0 z-50 bg-black/50 sm:hidden"
                   />
                   <m.div
                     ref={popoverRef}
                     key="profile-popover"
                     role="dialog"
                     aria-label="Hồ sơ người dùng"
+                    style={desktopStyle}
                     initial={{ opacity: 0, y: motionOffset, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{
@@ -254,7 +283,7 @@ export function UserProfilePopover({
                       transition: EXIT_TRANSITION,
                     }}
                     transition={PAPER_TRANSITION}
-                    className={`fixed z-50 ${positionClass} max-h-[85dvh] overflow-y-auto sm:w-[356px] rounded border border-paper-rule bg-paper-sheet shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
+                    className="fixed inset-x-3 bottom-3 z-50 max-h-[85dvh] overflow-y-auto rounded border border-paper-rule bg-paper-sheet shadow-[0_12px_32px_rgba(26,25,24,0.14)] sm:inset-auto sm:w-[356px]"
                   >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-paper-rule bg-paper-canvas px-4 py-3.5">

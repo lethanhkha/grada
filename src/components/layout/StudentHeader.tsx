@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeftRight, ChevronDown, LogOut } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { UserProfilePopover } from "@/components/layout/UserProfilePopover";
-import { signOut } from "@/server/auth/client";
 
 export function StudentHeader({
   studentName,
@@ -20,7 +19,6 @@ export function StudentHeader({
   emailVerified?: boolean;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
 
   const initials = studentName
     .split(" ")
@@ -28,12 +26,6 @@ export function StudentHeader({
     .slice(-2)
     .map((p) => p[0]?.toUpperCase())
     .join("");
-
-  const handleSignOut = async () => {
-    await signOut();
-    router.push("/login");
-    router.refresh();
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-paper-rule bg-paper-sheet/95 backdrop-blur-[2px]">
@@ -81,17 +73,6 @@ export function StudentHeader({
             <span className="hidden max-w-[140px] truncate sm:inline">{studentName}</span>
             <ChevronDown className="h-3.5 w-3.5 text-ink-secondary" />
           </UserProfilePopover>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            title="Đăng xuất"
-            aria-label="Đăng xuất"
-            className="inline-flex items-center gap-1.5 rounded border border-paper-rule bg-paper-canvas px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-[border-color,color,transform] duration-150 active:scale-[0.98] hover:border-paper-strong hover:text-accent-red cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Đăng xuất</span>
-          </button>
         </div>
       </div>
     </header>
