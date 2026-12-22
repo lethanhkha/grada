@@ -152,8 +152,9 @@ jobs:
             if [ ! -d /opt/apps/grada-prisma/node_modules/prisma ]; then
               docker run --rm -v /opt/apps/grada-prisma:/work -w /work node:22-alpine npm install --no-save prisma@6.19.3
             fi
+            DB_URL=$(grep -E '^DATABASE_URL=' /opt/apps/grada-web/.env | cut -d= -f2- | tr -d '"\r')
             docker run --rm --network web_net \
-              --env-file /opt/apps/grada-web/.env \
+              -e "DATABASE_URL=${DB_URL}" \
               -v /opt/apps/grada-prisma/node_modules:/prisma-cli/node_modules:ro \
               "${IMAGE}:latest" \
               node /prisma-cli/node_modules/prisma/build/index.js db push --schema=/app/prisma/schema.prisma --skip-generate
