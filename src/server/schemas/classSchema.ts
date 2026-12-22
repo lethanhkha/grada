@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { extractClassJoinCode } from "@/lib/class-join-code";
 
 export const createClassSchema = z.object({
   name: z
@@ -21,9 +22,9 @@ export const joinClassSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(4, "Mã lớp không hợp lệ.")
-    .max(32, "Mã lớp không hợp lệ.")
-    .transform((v) => v.toUpperCase()),
+    .max(300, "Mã lớp hoặc đường dẫn quá dài.")
+    .transform((v) => extractClassJoinCode(v))
+    .refine((v) => v.length >= 4 && v.length <= 32, "Mã lớp không hợp lệ."),
 });
 
 export const updateMemberSchema = z.object({

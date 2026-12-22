@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Role } from "@prisma/client";
+import { extractClassJoinCode } from "@/lib/class-join-code";
+import { joinClassSchema } from "@/server/schemas/classSchema";
 import { classService } from "@/server/services/classService";
 import { classRepository } from "@/server/repositories/classRepository";
 import { clearMemoryRateLimits } from "@/server/rate-limit";
@@ -60,5 +62,20 @@ describe("Slice 1 — Quản lý lớp học & phân quyền IDOR", () => {
     await expect(
       classService.joinByCode(studentA, "GRD-0000", "127.0.0.1")
     ).rejects.toMatchObject({ code: "RATE_LIMITED", status: 429 });
+  });
+
+  it("tự động tách mã lớp từ link mời đầy đủ hoặc đường dẫn /join/...", () => {
+    expect(extractClassJoinCode("https://grada.lethanhkha.id.vn/join/GRD-05F87E")).toBe(
+      "GRD-05F87E"
+    );
+    expect(extractClassJoinCode("http://localhost:3000/join/grd-05f87e/?ref=1")).toBe(
+      "GRD-05F87E"
+    );
+    expect(extractClassJoinCode("  /join/GRD-99AA11  ")).toBe("GRD-99AA11");
+    expect(extractClassJoinCode("grd-1234")).toBe("GRD-1234");
+
+    expect(
+      joinClassSchema.parse({ code: "https://grada.lethanhkha.id.vn/join/GRD-05F87E" }).code
+    ).toBe("GRD-05F87E");
   });
 });

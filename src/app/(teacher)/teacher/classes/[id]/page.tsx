@@ -3,8 +3,10 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, UserX } from "lucide-react";
+import { ArrowLeft, Check, Trash2, UserX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/States";
 
 type ClassDetail = {
@@ -33,6 +35,13 @@ export default function TeacherClassDetailPage() {
   const [cls, setCls] = React.useState<ClassDetail | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [unassignTarget, setUnassignTarget] = React.useState<
+    ClassDetail["assignments"][number] | null
+  >(null);
+  const [unassigning, setUnassigning] = React.useState(false);
+  const [unassignError, setUnassignError] = React.useState<string | null>(null);
+  const [forceText, setForceText] = React.useState("");
+  const unassignRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -63,6 +72,34 @@ export default function TeacherClassDetailPage() {
       body: JSON.stringify({ status }),
     });
     if (res.ok) load();
+  };
+
+  const handleConfirmUnassign = async () => {
+    if (!unassignTarget || unassignRef.current) return;
+    const hasAttempts = (unassignTarget._count.attempts ?? 0) > 0;
+    if (hasAttempts && forceText.trim().toUpperCase() !== "XOA") return;
+    unassignRef.current = true;
+    setUnassigning(true);
+    setUnassignError(null);
+    try {
+      const res = await fetch(
+        `/api/v1/assignments/${unassignTarget.id}${hasAttempts ? "?force=true" : ""}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setUnassignError(data?.error?.message || "Không thể hủy giao bài.");
+        return;
+      }
+      setUnassignTarget(null);
+      setForceText("");
+      await load();
+    } catch {
+      setUnassignError("Lỗi kết nối máy chủ.");
+    } finally {
+      unassignRef.current = false;
+      setUnassigning(false);
+    }
   };
 
   if (loading) return <LoadingSkeleton rows={5} />;
@@ -199,12 +236,28 @@ export default function TeacherClassDetailPage() {
                       {a._count.attempts}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/teacher/assignments/${a.id}`}
-                        className="text-xs font-medium text-[#0F3D3E] hover:underline"
-                      >
-                        Mở sổ chấm & thống kê
-                      </Link>
+                      <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                        <Link
+                          href={`/teacher/assignments/${a.id}`}
+                          className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                        >
+                          Mở sổ chấm & thống kê
+                        </Link>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          title="Hủy giao bài cho lớp"
+                          onClick={() => {
+                            setUnassignTarget(a);
+                            setUnassignError(null);
+                            setForceText("");
+                          }}
+                          className="text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Hủy giao
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -213,6 +266,83 @@ export default function TeacherClassDetailPage() {
           </table>
         </div>
       </section>
+
+      <Modal
+        open={Boolean(unassignTarget)}
+        onClose={() => {
+          if (unassigning) return;
+          setUnassignTarget(null);
+          setForceText("");
+        }}
+        title={
+          (unassignTarget?._count.attempts ?? 0) > 0
+            ? "Cảnh báo hủy giao bài đã có lượt làm"
+            : "Xác nhận hủy giao bài"
+        }
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={unassigning}
+              onClick={() => {
+                setUnassignTarget(null);
+                setForceText("");
+              }}
+            >
+              Đóng
+            </Button>
+            <Button
+              variant="danger"
+              disabled={
+                unassigning ||
+                ((unassignTarget?._count.attempts ?? 0) > 0 &&
+                  forceText.trim().toUpperCase() !== "XOA")
+              }
+              onClick={() => void handleConfirmUnassign()}
+            >
+              {unassigning
+                ? "Đang hủy..."
+                : (unassignTarget?._count.attempts ?? 0) > 0
+                  ? "Hủy giao & xóa lượt làm"
+                  : "Xác nhận hủy giao"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-[#1A1918]">
+          <p>
+            Bạn muốn hủy giao bài <strong>{unassignTarget?.title}</strong> khỏi lớp{" "}
+            <strong>{cls.name}</strong>? Đề thi gốc trong Kho đề thi vẫn được giữ nguyên.
+          </p>
+          {(unassignTarget?._count.attempts ?? 0) > 0 ? (
+            <div className="space-y-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-xs text-[#B9382C]">
+              <p className="font-semibold">
+                Đợt giao này đang có {unassignTarget?._count.attempts} lượt làm bài của học sinh.
+              </p>
+              <p>
+                Nếu tiếp tục hủy giao, toàn bộ lượt làm bài và điểm số của đợt giao này sẽ bị xóa
+                vĩnh viễn.
+              </p>
+              <div>
+                <label className="mb-1 block font-semibold text-[#1A1918]">
+                  Nhập <span className="font-mono-num text-[#B9382C]">XOA</span> để xác nhận:
+                </label>
+                <Input
+                  value={forceText}
+                  onChange={(e) => setForceText(e.target.value)}
+                  placeholder="Nhập XOA"
+                  autoComplete="off"
+                />
+              </div>
+            </div>
+          ) : null}
+          {unassignError ? (
+            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+              {unassignError}
+            </div>
+          ) : null}
+        </div>
+      </Modal>
     </div>
   );
 }

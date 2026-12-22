@@ -8,6 +8,7 @@ import { AnimatePresence, m } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
+import { extractClassJoinCode } from "@/lib/class-join-code";
 import { FAST_TRANSITION } from "@/lib/motion";
 
 type StudentClass = {
@@ -76,7 +77,9 @@ export function StudentDashboardClient() {
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joinCode.trim() || joiningRef.current) return;
+    const normalizedCode = extractClassJoinCode(joinCode);
+    if (!normalizedCode || joiningRef.current) return;
+    setJoinCode(normalizedCode);
     joiningRef.current = true;
     setJoining(true);
     setJoinMessage(null);
@@ -84,7 +87,7 @@ export function StudentDashboardClient() {
       const res = await fetch("/api/v1/class-joins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: joinCode.trim() }),
+        body: JSON.stringify({ code: normalizedCode }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -148,9 +151,16 @@ export function StudentDashboardClient() {
           <div className="flex-1">
             <Input
               label="Tham gia lớp học bằng mã"
-              placeholder="Ví dụ: GRD-4082"
+              placeholder="Nhập mã lớp (VD: GRD-05F87E) hoặc dán link mời"
               value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+              onChange={(e) => {
+                const raw = e.target.value;
+                if (/\/join\/|^https?:\/\//i.test(raw)) {
+                  setJoinCode(extractClassJoinCode(raw));
+                } else {
+                  setJoinCode(raw.toUpperCase());
+                }
+              }}
               className="font-mono-num uppercase"
             />
           </div>
