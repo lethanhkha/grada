@@ -1,7 +1,7 @@
 # Grada — Tài liệu Vận hành, Giám sát & Bảo trì (Pha 7–8)
 
 > **Cập nhật:** 2026-12-21 · **URL Production:** `https://grada.lethanhkha.id.vn`  
-> **GitHub Repository:** `https://github.com/lethanhkha/grava` (`main`)
+> **GitHub Repository:** `https://github.com/lethanhkha/grada` (`main`)
 
 ---
 

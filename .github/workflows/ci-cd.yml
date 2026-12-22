@@ -73,7 +73,7 @@ jobs:
       - name: Compute image name
         id: meta
         run: |
-          IMAGE="ghcr.io/${{ github.repository_owner }}/grava"
+          IMAGE="ghcr.io/${{ github.repository_owner }}/grada"
           echo "image=${IMAGE,,}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push Docker image
