@@ -308,7 +308,12 @@ export const gradingService = {
       const attempt = await tx.attempt.findFirst({
         where: {
           id: attemptId,
-          assignment: { class: { ownerId: principal.id } },
+          assignment: {
+            OR: [
+              { class: { ownerId: principal.id } },
+              { revision: { exam: { ownerId: principal.id } } },
+            ],
+          },
         },
         include: {
           assignment: {
