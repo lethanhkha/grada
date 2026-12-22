@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  ArrowLeft,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -77,6 +78,7 @@ type StatsPayload = {
 type SubmissionsPayload = {
   id: string;
   title: string;
+  class?: { id: string; name: string } | null;
   revision: {
     questions: Array<{
       id: string;
@@ -263,6 +265,13 @@ export function TeacherGradingClient() {
     <div className="space-y-8">
       <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
+          <Link
+            href={subs?.class ? `/teacher/classes/${subs.class.id}` : "/teacher/grading"}
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] transition-colors duration-150 hover:text-[#0F3D3E]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {subs?.class ? `Quay lại lớp ${subs.class.name}` : "Quay lại danh sách chấm bài"}
+          </Link>
           <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
             {stats.assignmentTitle}
           </h1>
