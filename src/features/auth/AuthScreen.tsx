@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check, FileCheck2, PenLine, ShieldCheck } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FAST_TRANSITION, PAPER_TRANSITION, TAB_SPRING } from "@/lib/motion";
@@ -80,7 +81,8 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4 py-10">
+    <main className="relative flex min-h-screen items-center justify-center bg-paper-canvas px-4 py-10">
+      <ThemeToggle variant="icon" className="fixed right-4 top-4 z-30" />
       <div className="grid w-full max-w-4xl grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
         {/* Cột trái: Trang bìa tập đề thi học thuật */}
         <m.section
@@ -90,25 +92,25 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
           className="lg:col-span-6 lg:pr-6"
         >
           <GradaWordmark href="/" />
-          <div className="my-5 h-px w-full bg-[#E4DDD0]" />
-          <h1 className="font-editorial text-3xl font-semibold leading-tight tracking-[-0.02em] text-[#1A1918] sm:text-4xl">
+          <div className="my-5 h-px w-full bg-paper-rule" />
+          <h1 className="font-editorial text-3xl font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-4xl">
             Không gian thi cử chỉn chu như trang giấy thật.
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#57534E]">
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
             Nền tảng luyện tập và tổ chức kiểm tra trực tuyến dành cho giảng viên và học sinh.
           </p>
 
-          <ul className="mt-6 space-y-3 text-sm text-[#1A1918]">
+          <ul className="mt-6 space-y-3 text-sm text-ink-primary">
             <li className="flex items-start gap-2.5">
-              <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0F3D3E]" strokeWidth={1.75} />
+              <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-teal" strokeWidth={1.75} />
               <span>Soạn ngân hàng câu hỏi, trộn đề theo từng lượt làm bài</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#0F3D3E]" strokeWidth={1.75} />
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-teal" strokeWidth={1.75} />
               <span>Phòng thi phiếu tô OMR tập trung, tự lưu và bảo mật đáp án</span>
             </li>
             <li className="flex items-start gap-2.5">
-              <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-[#B9382C]" strokeWidth={1.75} />
+              <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-accent-red" strokeWidth={1.75} />
               <span>Chấm tự luận bút đỏ trên bài làm & thống kê điểm tức thì</span>
             </li>
           </ul>
@@ -121,8 +123,8 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
           transition={{ ...PAPER_TRANSITION, delay: 0.06 }}
           className="lg:col-span-6"
         >
-          <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 sm:p-8">
-            <div className="mb-6 flex border-b border-[#E4DDD0]">
+          <div className="rounded border border-paper-rule bg-paper-sheet p-6 sm:p-8">
+            <div className="mb-6 flex border-b border-paper-rule">
               <button
                 type="button"
                 onClick={() => {
@@ -131,8 +133,8 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                 }}
                 className={`relative flex-1 pb-3 text-sm font-medium transition-colors duration-150 cursor-pointer ${
                   mode === "login"
-                    ? "text-[#0F3D3E]"
-                    : "text-[#57534E] hover:text-[#1A1918]"
+                    ? "text-accent-teal"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 Đăng nhập
@@ -140,7 +142,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                   <m.span
                     layoutId="auth-tab-underline"
                     transition={TAB_SPRING}
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-teal"
                   />
                 ) : null}
               </button>
@@ -152,8 +154,8 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                 }}
                 className={`relative flex-1 pb-3 text-sm font-medium transition-colors duration-150 cursor-pointer ${
                   mode === "register"
-                    ? "text-[#0F3D3E]"
-                    : "text-[#57534E] hover:text-[#1A1918]"
+                    ? "text-accent-teal"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 Đăng ký
@@ -161,7 +163,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                   <m.span
                     layoutId="auth-tab-underline"
                     transition={TAB_SPRING}
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-teal"
                   />
                 ) : null}
               </button>
@@ -193,21 +195,21 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
               </svg>
               Tiếp tục với Google
             </Button>
-            <p className="mt-2 text-center text-xs text-[#57534E]">
+            <p className="mt-2 text-center text-xs text-ink-secondary">
               Tài khoản Google mới tạo sẽ mặc định là Sinh viên / Học sinh. Giảng viên vui lòng đăng ký bằng email.
             </p>
 
             <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-[#E4DDD0]" />
-              <span className="text-xs text-[#8C857B]">Hoặc dùng email</span>
-              <div className="h-px flex-1 bg-[#E4DDD0]" />
+              <div className="h-px flex-1 bg-paper-rule" />
+              <span className="text-xs text-ink-muted">Hoặc dùng email</span>
+              <div className="h-px flex-1 bg-paper-rule" />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               {mode === "register" ? (
                 <>
                   <div>
-                    <span className="mb-1.5 block text-sm font-medium text-[#1A1918]">
+                    <span className="mb-1.5 block text-sm font-medium text-ink-primary">
                       Bạn là
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -223,8 +225,8 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                           onClick={() => setRole(opt.value)}
                           className={`flex items-center justify-between rounded border px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
                             role === opt.value
-                              ? "border-[#0F3D3E] bg-[#E6F0EF] text-[#0F3D3E]"
-                              : "border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E] hover:border-[#CFC6B6]"
+                              ? "border-accent-teal bg-accent-teal-tint text-accent-teal"
+                              : "border-paper-rule bg-paper-canvas text-ink-secondary hover:border-paper-strong"
                           }`}
                         >
                           <span>{opt.label}</span>
@@ -272,7 +274,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                 <div className="flex justify-end">
                   <Link
                     href="/forgot-password"
-                    className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                    className="text-xs font-medium text-accent-teal hover:underline"
                   >
                     Quên mật khẩu?
                   </Link>
@@ -288,7 +290,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                     exit={{ opacity: 0 }}
                     transition={FAST_TRANSITION}
                     role="alert"
-                    className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+                    className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red"
                   >
                     {error}
                   </m.div>
@@ -314,7 +316,7 @@ export function AuthScreen({ initialMode = "login" }: { initialMode?: "login" | 
   return (
     <React.Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] text-sm text-[#57534E]">
+        <div className="flex min-h-screen items-center justify-center bg-paper-canvas text-sm text-ink-secondary">
           Đang tải...
         </div>
       }

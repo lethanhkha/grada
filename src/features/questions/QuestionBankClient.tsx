@@ -190,12 +190,12 @@ export function QuestionBankClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-paper-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
             Ngân hàng câu hỏi
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Hỗ trợ công thức toán KaTeX (<code className="font-mono-num">$x^2$</code>) và 4 dạng câu
             hỏi chuẩn.
           </p>
@@ -204,7 +204,7 @@ export function QuestionBankClient({
           {!selectable ? (
             <Link
               href="/teacher/exams/new"
-              className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded border border-paper-strong bg-paper-sheet px-3.5 text-sm font-medium text-ink-primary hover:bg-paper-stone"
             >
               <PenLine className="h-4 w-4" />
               Soạn đề trực quan →
@@ -223,21 +223,21 @@ export function QuestionBankClient({
       </div>
 
       {/* Bộ lọc */}
-      <div className="grid grid-cols-1 gap-3 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 rounded border border-paper-rule bg-paper-sheet p-4 sm:grid-cols-4">
         <div className="relative sm:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-[#8C857B]" />
+          <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink-muted" />
           <input
             type="text"
             placeholder="Tìm nội dung hoặc chủ đề..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] pl-9 pr-3 text-sm text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+            className="h-10 w-full rounded border border-paper-rule bg-paper-canvas pl-9 pr-3 text-sm text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
           />
         </div>
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="h-10 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
+          className="h-10 rounded border border-paper-rule bg-paper-sheet px-3 text-sm text-ink-primary"
         >
           <option value="">Tất cả loại câu</option>
           <option value="SINGLE_CHOICE">1 đáp án</option>
@@ -248,7 +248,7 @@ export function QuestionBankClient({
         <select
           value={diffFilter}
           onChange={(e) => setDiffFilter(e.target.value)}
-          className="h-10 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm text-[#1A1918]"
+          className="h-10 rounded border border-paper-rule bg-paper-sheet px-3 text-sm text-ink-primary"
         >
           <option value="">Tất cả độ khó</option>
           <option value="EASY">Dễ</option>
@@ -273,29 +273,29 @@ export function QuestionBankClient({
           }
         />
       ) : (
-        <div className="divide-y divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FFFDF9]">
+        <div className="divide-y divide-paper-rule rounded border border-paper-rule bg-paper-sheet">
           {questions.map((q) => {
             const isSelected = selectedIds.includes(q.id);
             return (
-              <div key={q.id} className="flex items-start gap-3 p-4 hover:bg-[#FAF7F2]/60">
+              <div key={q.id} className="flex items-start gap-3 p-4 hover:bg-paper-canvas/60">
                 {selectable && onToggleSelect ? (
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => onToggleSelect(q)}
                     aria-label="Chọn câu hỏi đưa vào đề"
-                    className="mt-1 h-4 w-4 rounded border-[#CFC6B6] accent-[#0F3D3E]"
+                    className="mt-1 h-4 w-4 rounded border-paper-strong accent-accent-teal"
                   />
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded border border-[#E4DDD0] bg-[#F2ECE1] px-2 py-0.5 font-medium text-[#1A1918]">
+                    <span className="rounded border border-paper-rule bg-paper-stone px-2 py-0.5 font-medium text-ink-primary">
                       {TYPE_LABELS[q.type]}
                     </span>
-                    <span className="rounded bg-[#E6F0EF] px-2 py-0.5 font-medium text-[#0F3D3E]">
+                    <span className="rounded bg-accent-teal-tint px-2 py-0.5 font-medium text-accent-teal">
                       {DIFF_LABELS[q.difficulty]}
                     </span>
-                    <span className="text-[#57534E]">{q.topic}</span>
+                    <span className="text-ink-secondary">{q.topic}</span>
                   </div>
                   <MathContent html={q.contentHtml} className="text-sm leading-relaxed" />
                 </div>
@@ -305,7 +305,7 @@ export function QuestionBankClient({
                     title="Xóa câu hỏi"
                     disabled={deletingId === q.id}
                     onClick={() => handleDelete(q.id)}
-                    className="rounded p-1.5 text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C] disabled:opacity-40 cursor-pointer"
+                    className="rounded p-1.5 text-ink-secondary hover:bg-accent-red-tint hover:text-accent-red disabled:opacity-40 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -328,7 +328,7 @@ export function QuestionBankClient({
             onChange={(next) => setDraftQuestion(next)}
           />
 
-          {formError ? <p className="text-xs text-[#B9382C]">{formError}</p> : null}
+          {formError ? <p className="text-xs text-accent-red">{formError}</p> : null}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setModalOpen(false)}>

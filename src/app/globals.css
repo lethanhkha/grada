@@ -1,6 +1,36 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-paper-canvas: var(--paper-canvas);
+  --color-paper-sheet: var(--paper-sheet);
+  --color-paper-stone: var(--paper-stone);
+  --color-paper-rule: var(--paper-rule);
+  --color-paper-strong: var(--paper-strong);
+
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-teal-hover: var(--accent-teal-hover);
+  --color-accent-teal-tint: var(--accent-teal-tint);
+
+  --color-accent-red: var(--accent-red);
+  --color-accent-red-hover: var(--accent-red-hover);
+  --color-accent-red-tint: var(--accent-red-tint);
+
+  --color-status-save: var(--status-save);
+  --color-status-save-tint: var(--status-save-tint);
+
+  --color-status-warn: var(--status-warn);
+  --color-status-warn-tint: var(--status-warn-tint);
+
+  --color-on-accent: var(--on-accent);
+}
+
 :root {
+  color-scheme: light;
+
   --font-serif: "Newsreader";
   --font-sans: "Be Vietnam Pro";
   --font-mono: "JetBrains Mono";
@@ -20,6 +50,7 @@
   --accent-teal-tint: #E6F0EF;
 
   --accent-red: #B9382C;
+  --accent-red-hover: #992C22;
   --accent-red-tint: #FDF0EE;
 
   --status-save: #2D6A4F;
@@ -28,10 +59,42 @@
   --status-warn: #B45309;
   --status-warn-tint: #FEF3C7;
 
+  --on-accent: #FFFDF9;
+
   --ease-paper-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-ink: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 150ms;
   --dur-normal: 220ms;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --paper-canvas: #161513;
+  --paper-sheet: #1E1C1A;
+  --paper-stone: #262320;
+  --paper-rule: #35312C;
+  --paper-strong: #4B453E;
+
+  --ink-primary: #F3EFE8;
+  --ink-secondary: #B8B0A4;
+  --ink-muted: #857D73;
+
+  --accent-teal: #2A8A88;
+  --accent-teal-hover: #359E9C;
+  --accent-teal-tint: #152E2E;
+
+  --accent-red: #E05A4E;
+  --accent-red-hover: #C9493E;
+  --accent-red-tint: #311B19;
+
+  --status-save: #4EA87E;
+  --status-save-tint: #172B22;
+
+  --status-warn: #E09638;
+  --status-warn-tint: #2F2415;
+
+  --on-accent: #FFFFFF;
 }
 
 @layer base {
@@ -76,8 +139,8 @@
 }
 
 ::selection {
-  background-color: #E6F0EF;
-  color: #0F3D3E;
+  background-color: var(--accent-teal-tint);
+  color: var(--accent-teal);
 }
 
 @keyframes paper-settle {
@@ -117,9 +180,9 @@
 .paper-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(242, 236, 225, 0.72) 25%,
-    rgba(255, 253, 249, 0.95) 50%,
-    rgba(242, 236, 225, 0.72) 75%
+    var(--paper-stone) 25%,
+    var(--paper-sheet) 50%,
+    var(--paper-stone) 75%
   );
   background-size: 200% 100%;
   animation: paper-shimmer 1.6s ease-in-out infinite;
@@ -137,7 +200,7 @@
 
   .paper-shimmer {
     animation: none;
-    background: rgba(242, 236, 225, 0.75);
+    background: var(--paper-stone);
   }
 
   .animate-low-time {

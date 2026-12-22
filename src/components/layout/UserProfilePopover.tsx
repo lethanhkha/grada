@@ -238,7 +238,7 @@ export function UserProfilePopover({
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.16 }}
                     onClick={() => setOpen(false)}
-                    className="fixed inset-0 z-50 bg-[#1A1918]/35 sm:hidden"
+                    className="fixed inset-0 z-50 bg-ink-primary/35 sm:hidden"
                   />
                   <m.div
                     ref={popoverRef}
@@ -254,25 +254,25 @@ export function UserProfilePopover({
                       transition: EXIT_TRANSITION,
                     }}
                     transition={PAPER_TRANSITION}
-                    className={`fixed z-50 ${positionClass} max-h-[85dvh] overflow-y-auto sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
+                    className={`fixed z-50 ${positionClass} max-h-[85dvh] overflow-y-auto sm:w-[356px] rounded border border-paper-rule bg-paper-sheet shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
                   >
             {/* Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3.5">
+            <div className="flex items-start justify-between gap-3 border-b border-paper-rule bg-paper-canvas px-4 py-3.5">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-[#CFC6B6] bg-[#FFFDF9] text-sm font-semibold text-[#0F3D3E]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-paper-strong bg-paper-sheet text-sm font-semibold text-accent-teal">
                   {initials || "ND"}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate font-editorial text-base font-semibold text-[#1A1918]">
+                  <p className="truncate font-editorial text-base font-semibold text-ink-primary">
                     {displayName}
                   </p>
-                  <p className="truncate text-xs text-[#57534E]">{email}</p>
+                  <p className="truncate text-xs text-ink-secondary">{email}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded bg-[#E6F0EF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#0F3D3E]">
+                    <span className="rounded bg-accent-teal-tint px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-teal">
                       {ROLE_LABELS[role]}
                     </span>
                     {verified ? (
-                      <span className="inline-flex items-center gap-0.5 rounded bg-[#E8F3EC] px-1.5 py-0.5 text-[10px] font-medium text-[#2D6A4F]">
+                      <span className="inline-flex items-center gap-0.5 rounded bg-status-save-tint px-1.5 py-0.5 text-[10px] font-medium text-status-save">
                         <CheckCircle2 className="h-2.5 w-2.5" />
                         Đã xác thực
                       </span>
@@ -285,19 +285,19 @@ export function UserProfilePopover({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Đóng cửa sổ hồ sơ"
-                className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#1A1918] cursor-pointer"
+                className="rounded p-1 text-ink-secondary transition-colors duration-150 hover:bg-paper-stone hover:text-ink-primary cursor-pointer"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
 
             {/* Tabs */}
-            <div className="flex border-b border-[#E4DDD0] px-4">
+            <div className="flex border-b border-paper-rule px-4">
               <button
                 type="button"
                 onClick={() => setTab("profile")}
                 className={`relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                  tab === "profile" ? "text-[#0F3D3E]" : "text-[#57534E] hover:text-[#1A1918]"
+                  tab === "profile" ? "text-accent-teal" : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <UserRound className="h-3.5 w-3.5" />
@@ -306,7 +306,7 @@ export function UserProfilePopover({
                   <m.span
                     layoutId="profile-popover-tab"
                     transition={TAB_SPRING}
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-teal"
                   />
                 ) : null}
               </button>
@@ -314,7 +314,7 @@ export function UserProfilePopover({
                 type="button"
                 onClick={() => setTab("security")}
                 className={`relative flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                  tab === "security" ? "text-[#0F3D3E]" : "text-[#57534E] hover:text-[#1A1918]"
+                  tab === "security" ? "text-accent-teal" : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <KeyRound className="h-3.5 w-3.5" />
@@ -323,7 +323,7 @@ export function UserProfilePopover({
                   <m.span
                     layoutId="profile-popover-tab"
                     transition={TAB_SPRING}
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-teal"
                   />
                 ) : null}
               </button>
@@ -334,20 +334,20 @@ export function UserProfilePopover({
               {tab === "profile" ? (
                 <div className="space-y-4">
                   {loadingDetails ? (
-                    <div className="paper-shimmer h-12 rounded border border-[#E4DDD0]" />
+                    <div className="paper-shimmer h-12 rounded border border-paper-rule" />
                   ) : details?.stats?.length ? (
                     <div
-                      className="grid divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2]"
+                      className="grid divide-x divide-paper-rule rounded border border-paper-rule bg-paper-canvas"
                       style={{
                         gridTemplateColumns: `repeat(${details.stats.length}, minmax(0, 1fr))`,
                       }}
                     >
                       {details.stats.map((st) => (
                         <div key={st.label} className="px-2.5 py-2 text-center">
-                          <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                          <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                             {st.label}
                           </p>
-                          <p className="font-mono-num mt-0.5 text-base font-semibold text-[#1A1918]">
+                          <p className="font-mono-num mt-0.5 text-base font-semibold text-ink-primary">
                             {st.value}
                           </p>
                         </div>
@@ -373,7 +373,7 @@ export function UserProfilePopover({
                           exit={{ opacity: 0 }}
                           transition={FAST_TRANSITION}
                           className={`text-xs font-medium ${
-                            profileMsg.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+                            profileMsg.type === "ok" ? "text-status-save" : "text-accent-red"
                           }`}
                         >
                           {profileMsg.text}
@@ -419,7 +419,7 @@ export function UserProfilePopover({
                         exit={{ opacity: 0 }}
                         transition={FAST_TRANSITION}
                         className={`text-xs font-medium ${
-                          pwMsg.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+                          pwMsg.type === "ok" ? "text-status-save" : "text-accent-red"
                         }`}
                       >
                         {pwMsg.text}
@@ -432,8 +432,8 @@ export function UserProfilePopover({
                   </Button>
                 </form>
               ) : (
-                <div className="rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs leading-relaxed text-[#57534E]">
-                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-[#0F3D3E]">
+                <div className="rounded border border-paper-rule bg-paper-canvas p-3 text-xs leading-relaxed text-ink-secondary">
+                  <div className="mb-1.5 flex items-center gap-1.5 font-semibold text-accent-teal">
                     <ShieldCheck className="h-4 w-4" />
                     <span>Tài khoản đăng nhập qua Google</span>
                   </div>
@@ -443,12 +443,12 @@ export function UserProfilePopover({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between border-t border-[#E4DDD0] bg-[#FAF7F2] px-4 py-2.5">
-              <span className="text-[11px] text-[#8C857B]">Grada Account</span>
+            <div className="flex items-center justify-between border-t border-paper-rule bg-paper-canvas px-4 py-2.5">
+              <span className="text-[11px] text-ink-muted">Grada Account</span>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-[#57534E] transition-colors duration-150 hover:bg-[#FDF0EE] hover:text-[#B9382C] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:bg-accent-red-tint hover:text-accent-red cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Đăng xuất</span>

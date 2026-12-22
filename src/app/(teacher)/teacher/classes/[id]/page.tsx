@@ -110,21 +110,21 @@ export default function TeacherClassDetailPage() {
       <div>
         <Link
           href="/teacher/classes"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#0F3D3E]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent-teal"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Quay lại danh sách lớp
         </Link>
-        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E4DDD0] pb-4">
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4 border-b border-paper-rule pb-4">
           <div>
-            <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">{cls.name}</h1>
+            <h1 className="font-editorial text-2xl font-semibold text-ink-primary">{cls.name}</h1>
             {cls.description ? (
-              <p className="mt-1 text-sm text-[#57534E]">{cls.description}</p>
+              <p className="mt-1 text-sm text-ink-secondary">{cls.description}</p>
             ) : null}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[#57534E]">Mã lớp:</span>
-            <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 py-1 text-sm font-semibold text-[#0F3D3E]">
+            <span className="text-xs text-ink-secondary">Mã lớp:</span>
+            <code className="font-mono-num rounded border border-paper-rule bg-paper-sheet px-2.5 py-1 text-sm font-semibold text-accent-teal">
               {cls.joinCode}
             </code>
           </div>
@@ -132,37 +132,37 @@ export default function TeacherClassDetailPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-xl font-semibold text-ink-primary">
           Thành viên ({cls.members.length})
         </h2>
         {/* Card dọc trên Mobile */}
         <div className="space-y-2.5 md:hidden">
           {cls.members.length === 0 ? (
-            <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-center text-sm text-[#57534E]">
+            <div className="rounded border border-paper-rule bg-paper-sheet p-6 text-center text-sm text-ink-secondary">
               Chưa có học sinh nào tham gia lớp.
             </div>
           ) : (
             cls.members.map((m) => (
               <div
                 key={m.id}
-                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3.5 space-y-2.5"
+                className="rounded border border-paper-rule bg-paper-sheet p-3.5 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-[#1A1918]">{m.user.name}</p>
-                    <p className="truncate text-xs text-[#57534E]">{m.user.email}</p>
+                    <p className="truncate text-sm font-medium text-ink-primary">{m.user.name}</p>
+                    <p className="truncate text-xs text-ink-secondary">{m.user.email}</p>
                   </div>
                   <span
                     className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
                       m.status === "APPROVED"
-                        ? "bg-[#E8F3EC] text-[#2D6A4F]"
-                        : "bg-[#FEF3C7] text-[#B45309]"
+                        ? "bg-status-save-tint text-status-save"
+                        : "bg-status-warn-tint text-status-warn"
                     }`}
                   >
                     {m.status === "APPROVED" ? "Đã duyệt" : "Chờ duyệt"}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-[#E4DDD0] pt-2">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-paper-rule pt-2">
                   {m.status === "PENDING" ? (
                     <Button
                       size="sm"
@@ -177,7 +177,7 @@ export default function TeacherClassDetailPage() {
                     size="sm"
                     variant="ghost"
                     onClick={() => handleMemberAction(m.id, "REMOVED")}
-                    className="text-[#B9382C]"
+                    className="text-accent-red"
                   >
                     <UserX className="h-3.5 w-3.5" />
                     Xóa
@@ -188,9 +188,9 @@ export default function TeacherClassDetailPage() {
           )}
         </div>
 
-        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+        <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+            <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase tracking-wider text-ink-secondary">
               <tr>
                 <th className="px-4 py-3">Họ tên</th>
                 <th className="px-4 py-3">Email</th>
@@ -198,24 +198,24 @@ export default function TeacherClassDetailPage() {
                 <th className="px-4 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD0]">
+            <tbody className="divide-y divide-paper-rule">
               {cls.members.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-[#57534E]">
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-ink-secondary">
                     Chưa có học sinh nào tham gia lớp.
                   </td>
                 </tr>
               ) : (
                 cls.members.map((m) => (
                   <tr key={m.id}>
-                    <td className="px-4 py-3 font-medium text-[#1A1918]">{m.user.name}</td>
-                    <td className="px-4 py-3 text-[#57534E]">{m.user.email}</td>
+                    <td className="px-4 py-3 font-medium text-ink-primary">{m.user.name}</td>
+                    <td className="px-4 py-3 text-ink-secondary">{m.user.email}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`rounded px-2 py-0.5 text-xs font-medium ${
                           m.status === "APPROVED"
-                            ? "bg-[#E8F3EC] text-[#2D6A4F]"
-                            : "bg-[#FEF3C7] text-[#B45309]"
+                            ? "bg-status-save-tint text-status-save"
+                            : "bg-status-warn-tint text-status-warn"
                         }`}
                       >
                         {m.status === "APPROVED" ? "Đã duyệt" : "Chờ duyệt"}
@@ -237,7 +237,7 @@ export default function TeacherClassDetailPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => handleMemberAction(m.id, "REMOVED")}
-                          className="text-[#B9382C]"
+                          className="text-accent-red"
                         >
                           <UserX className="h-3.5 w-3.5" />
                           Xóa
@@ -254,10 +254,10 @@ export default function TeacherClassDetailPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h2 className="font-editorial text-xl font-semibold text-ink-primary">
             Bài thi đã giao ({cls.assignments.length})
           </h2>
-          <Link href="/teacher/exams" className="text-sm font-medium text-[#0F3D3E] hover:underline">
+          <Link href="/teacher/exams" className="text-sm font-medium text-accent-teal hover:underline">
             + Giao đề từ kho đề thi
           </Link>
         </div>
@@ -265,26 +265,26 @@ export default function TeacherClassDetailPage() {
         {/* Card dọc trên Mobile */}
         <div className="space-y-3 md:hidden">
           {cls.assignments.length === 0 ? (
-            <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-center text-sm text-[#57534E]">
+            <div className="rounded border border-paper-rule bg-paper-sheet p-6 text-center text-sm text-ink-secondary">
               Chưa có bài thi nào được giao cho lớp này.
             </div>
           ) : (
             cls.assignments.map((a) => (
               <div
                 key={a.id}
-                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-3"
               >
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#1A1918] break-words">{a.title}</p>
-                  <div className="font-mono-num flex flex-wrap items-center gap-3 text-xs text-[#57534E]">
+                  <p className="text-sm font-semibold text-ink-primary break-words">{a.title}</p>
+                  <div className="font-mono-num flex flex-wrap items-center gap-3 text-xs text-ink-secondary">
                     <span>{a.durationMinutes} phút</span>
                     <span>{a._count.attempts} lượt làm</span>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4DDD0] pt-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-paper-rule pt-2.5">
                   <Link
                     href={`/teacher/assignments/${a.id}`}
-                    className="inline-flex min-h-8 items-center rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-[#0F3D3E]"
+                    className="inline-flex min-h-8 items-center rounded border border-paper-rule bg-paper-canvas px-3 py-1.5 text-xs font-medium text-accent-teal"
                   >
                     Mở sổ chấm & thống kê
                   </Link>
@@ -297,7 +297,7 @@ export default function TeacherClassDetailPage() {
                       setUnassignError(null);
                       setForceText("");
                     }}
-                    className="text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                    className="text-ink-secondary hover:bg-accent-red-tint hover:text-accent-red"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Hủy giao
@@ -308,9 +308,9 @@ export default function TeacherClassDetailPage() {
           )}
         </div>
 
-        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+        <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+            <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase tracking-wider text-ink-secondary">
               <tr>
                 <th className="px-4 py-3">Tên bài thi</th>
                 <th className="px-4 py-3">Thời lượng</th>
@@ -318,28 +318,28 @@ export default function TeacherClassDetailPage() {
                 <th className="px-4 py-3 text-right">Chấm & Thống kê</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD0]">
+            <tbody className="divide-y divide-paper-rule">
               {cls.assignments.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-[#57534E]">
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-ink-secondary">
                     Chưa có bài thi nào được giao cho lớp này.
                   </td>
                 </tr>
               ) : (
                 cls.assignments.map((a) => (
                   <tr key={a.id}>
-                    <td className="px-4 py-3 font-medium text-[#1A1918]">{a.title}</td>
-                    <td className="font-mono-num px-4 py-3 text-[#57534E]">
+                    <td className="px-4 py-3 font-medium text-ink-primary">{a.title}</td>
+                    <td className="font-mono-num px-4 py-3 text-ink-secondary">
                       {a.durationMinutes} phút
                     </td>
-                    <td className="font-mono-num px-4 py-3 text-[#57534E]">
+                    <td className="font-mono-num px-4 py-3 text-ink-secondary">
                       {a._count.attempts}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-2">
                         <Link
                           href={`/teacher/assignments/${a.id}`}
-                          className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                          className="text-xs font-medium text-accent-teal hover:underline"
                         >
                           Mở sổ chấm & thống kê
                         </Link>
@@ -352,7 +352,7 @@ export default function TeacherClassDetailPage() {
                             setUnassignError(null);
                             setForceText("");
                           }}
-                          className="text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                          className="text-ink-secondary hover:bg-accent-red-tint hover:text-accent-red"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Hủy giao
@@ -409,13 +409,13 @@ export default function TeacherClassDetailPage() {
           </>
         }
       >
-        <div className="space-y-3 text-sm text-[#1A1918]">
+        <div className="space-y-3 text-sm text-ink-primary">
           <p>
             Bạn muốn hủy giao bài <strong>{unassignTarget?.title}</strong> khỏi lớp{" "}
             <strong>{cls.name}</strong>? Đề thi gốc trong Kho đề thi vẫn được giữ nguyên.
           </p>
           {(unassignTarget?._count.attempts ?? 0) > 0 ? (
-            <div className="space-y-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-xs text-[#B9382C]">
+            <div className="space-y-3 rounded border border-accent-red/40 bg-accent-red-tint p-3 text-xs text-accent-red">
               <p className="font-semibold">
                 Đợt giao này đang có {unassignTarget?._count.attempts} lượt làm bài của học sinh.
               </p>
@@ -424,8 +424,8 @@ export default function TeacherClassDetailPage() {
                 vĩnh viễn.
               </p>
               <div>
-                <label className="mb-1 block font-semibold text-[#1A1918]">
-                  Nhập <span className="font-mono-num text-[#B9382C]">XOA</span> để xác nhận:
+                <label className="mb-1 block font-semibold text-ink-primary">
+                  Nhập <span className="font-mono-num text-accent-red">XOA</span> để xác nhận:
                 </label>
                 <Input
                   value={forceText}
@@ -437,7 +437,7 @@ export default function TeacherClassDetailPage() {
             </div>
           ) : null}
           {unassignError ? (
-            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+            <div className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
               {unassignError}
             </div>
           ) : null}

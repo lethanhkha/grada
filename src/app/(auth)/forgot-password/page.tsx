@@ -31,18 +31,18 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#FAF7F2] px-4">
-      <div className="w-full max-w-md rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 sm:p-8">
+    <main className="flex min-h-screen items-center justify-center bg-paper-canvas px-4">
+      <div className="w-full max-w-md rounded border border-paper-rule bg-paper-sheet p-6 sm:p-8">
         <GradaWordmark href="/login" />
-        <h1 className="mt-5 font-editorial text-2xl font-semibold text-[#1A1918]">
+        <h1 className="mt-5 font-editorial text-2xl font-semibold text-ink-primary">
           Quên mật khẩu
         </h1>
-        <p className="mt-1 text-sm text-[#57534E]">
+        <p className="mt-1 text-sm text-ink-secondary">
           Nhập email của bạn để nhận liên kết đặt lại mật khẩu (dùng 1 lần).
         </p>
 
         {sent ? (
-          <div className="mt-5 rounded border border-[#2D6A4F]/40 bg-[#E8F3EC] p-4 text-sm text-[#1A1918]">
+          <div className="mt-5 rounded border border-status-save/40 bg-status-save-tint p-4 text-sm text-ink-primary">
             Nếu địa chỉ email tồn tại trong hệ thống, liên kết đặt lại mật khẩu đã được gửi qua
             email.
           </div>
@@ -55,15 +55,15 @@ export default function ForgotPasswordPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
             />
-            {error ? <p className="text-xs text-[#B9382C]">{error}</p> : null}
+            {error ? <p className="text-xs text-accent-red">{error}</p> : null}
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? "Đang gửi..." : "Gửi liên kết đặt lại"}
             </Button>
           </form>
         )}
 
-        <div className="mt-5 border-t border-[#E4DDD0] pt-4 text-center">
-          <Link href="/login" className="text-sm font-medium text-[#0F3D3E] hover:underline">
+        <div className="mt-5 border-t border-paper-rule pt-4 text-center">
+          <Link href="/login" className="text-sm font-medium text-accent-teal hover:underline">
             Quay lại đăng nhập
           </Link>
         </div>

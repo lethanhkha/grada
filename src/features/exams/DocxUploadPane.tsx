@@ -68,21 +68,21 @@ export function DocxUploadPane({
           }}
           className={`flex flex-col items-center justify-center rounded border-2 border-dashed p-10 text-center transition-colors ${
             dragging
-              ? "border-[#0F3D3E] bg-[#E6F0EF]/40"
-              : "border-[#CFC6B6] bg-[#FFFDF9]"
+              ? "border-accent-teal bg-accent-teal-tint/40"
+              : "border-paper-strong bg-paper-sheet"
           }`}
         >
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded border border-[#E4DDD0] bg-[#FAF7F2] text-[#0F3D3E]">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded border border-paper-rule bg-paper-canvas text-accent-teal">
             {uploading ? (
               <Loader2 className="h-6 w-6 animate-spin" />
             ) : (
               <FileUp className="h-6 w-6" />
             )}
           </div>
-          <h3 className="font-editorial text-xl font-semibold text-[#1A1918]">
+          <h3 className="font-editorial text-xl font-semibold text-ink-primary">
             {uploading ? "Đang phân tích đề thi từ Word..." : "Tải lên tệp đề thi .docx"}
           </h3>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#57534E]">
+          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
             Kéo thả tệp Word (<code className="font-mono-num">.docx</code>, tối đa 5MB) vào đây
             hoặc bấm nút bên dưới. Hệ thống tự nhận diện câu hỏi, đáp án đúng, ảnh nhúng (PNG, JPEG, WebP, GIF ≤ 5MB/ảnh) và công thức KaTeX.
           </p>
@@ -112,7 +112,7 @@ export function DocxUploadPane({
             <a
               href="/templates/grada-mau-de-thi.docx"
               download
-              className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FAF7F2] px-4 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded border border-paper-strong bg-paper-canvas px-4 text-sm font-medium text-ink-primary hover:bg-paper-stone"
             >
               <Download className="h-4 w-4" />
               Tải file mẫu .docx
@@ -122,7 +122,7 @@ export function DocxUploadPane({
           {error ? (
             <div
               role="alert"
-              className="mt-4 w-full max-w-md rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+              className="mt-4 w-full max-w-md rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red"
             >
               {error}
             </div>
@@ -131,34 +131,34 @@ export function DocxUploadPane({
       </div>
 
       <div className="lg:col-span-5">
-        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5 space-y-3">
-          <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+        <div className="rounded border border-paper-rule bg-paper-sheet p-5 space-y-3">
+          <h3 className="font-editorial text-lg font-semibold text-ink-primary">
             Định dạng Word hỗ trợ (chuẩn Grada)
           </h3>
-          <ul className="space-y-2.5 text-xs leading-relaxed text-[#57534E]">
+          <ul className="space-y-2.5 text-xs leading-relaxed text-ink-secondary">
             <li>
-              <strong className="text-[#1A1918]">1. Đánh số câu hỏi:</strong> Bắt đầu bằng{" "}
-              <code className="font-mono-num text-[#1A1918]">Câu 1:</code>,{" "}
-              <code className="font-mono-num text-[#1A1918]">Câu 1.</code> hoặc{" "}
-              <code className="font-mono-num text-[#1A1918]">Bài 1:</code>. Có thể ghi điểm như{" "}
-              <code className="font-mono-num text-[#1A1918]">(0.5đ)</code>.
+              <strong className="text-ink-primary">1. Đánh số câu hỏi:</strong> Bắt đầu bằng{" "}
+              <code className="font-mono-num text-ink-primary">Câu 1:</code>,{" "}
+              <code className="font-mono-num text-ink-primary">Câu 1.</code> hoặc{" "}
+              <code className="font-mono-num text-ink-primary">Bài 1:</code>. Có thể ghi điểm như{" "}
+              <code className="font-mono-num text-ink-primary">(0.5đ)</code>.
             </li>
             <li>
-              <strong className="text-[#1A1918]">2. Đánh dấu đáp án đúng:</strong> Đặt dấu{" "}
-              <code className="font-mono-num text-[#1A1918]">*</code> trước đáp án (
-              <code className="font-mono-num text-[#1A1918]">*A.</code>), gạch chân / in đậm chữ cái đáp án trong Word, ghi dòng{" "}
-              <code className="font-mono-num text-[#1A1918]">Đáp án: B</code> hoặc bảng{" "}
-              <code className="font-mono-num text-[#1A1918]">ĐÁP ÁN</code> ở cuối tệp.
+              <strong className="text-ink-primary">2. Đánh dấu đáp án đúng:</strong> Đặt dấu{" "}
+              <code className="font-mono-num text-ink-primary">*</code> trước đáp án (
+              <code className="font-mono-num text-ink-primary">*A.</code>), gạch chân / in đậm chữ cái đáp án trong Word, ghi dòng{" "}
+              <code className="font-mono-num text-ink-primary">Đáp án: B</code> hoặc bảng{" "}
+              <code className="font-mono-num text-ink-primary">ĐÁP ÁN</code> ở cuối tệp.
             </li>
             <li>
-              <strong className="text-[#1A1918]">3. Phân loại tự động:</strong> Nhãn{" "}
-              <code className="font-mono-num text-[#1A1918]">[Nhiều đáp án]</code>,{" "}
-              <code className="font-mono-num text-[#1A1918]">[Tự luận]</code> hoặc câu không có lựa chọn{" "}
-              <code className="font-mono-num text-[#1A1918]">A. B.</code> sẽ tự chuyển sang Tự luận.
+              <strong className="text-ink-primary">3. Phân loại tự động:</strong> Nhãn{" "}
+              <code className="font-mono-num text-ink-primary">[Nhiều đáp án]</code>,{" "}
+              <code className="font-mono-num text-ink-primary">[Tự luận]</code> hoặc câu không có lựa chọn{" "}
+              <code className="font-mono-num text-ink-primary">A. B.</code> sẽ tự chuyển sang Tự luận.
             </li>
             <li>
-              <strong className="text-[#1A1918]">4. Công thức & Hình ảnh:</strong> Ảnh PNG/JPEG nhúng trong Word sẽ tự động lưu bảo mật; công thức dùng cú pháp{" "}
-              <code className="font-mono-num text-[#1A1918]">$...$</code>.
+              <strong className="text-ink-primary">4. Công thức & Hình ảnh:</strong> Ảnh PNG/JPEG nhúng trong Word sẽ tự động lưu bảo mật; công thức dùng cú pháp{" "}
+              <code className="font-mono-num text-ink-primary">$...$</code>.
             </li>
           </ul>
         </div>

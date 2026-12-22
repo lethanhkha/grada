@@ -10,6 +10,7 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import "./globals.css";
 import "katex/dist/katex.min.css";
 
@@ -26,8 +27,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FAF7F2",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF7F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#161513" },
+  ],
 };
+
+const THEME_INIT_SCRIPT = `(function(){try{var k="grada-theme";var t=localStorage.getItem(k);var m=window.matchMedia("(prefers-color-scheme: dark)").matches;var d=(t==="dark")||((t!=="light")&&m);if(d){document.documentElement.classList.add("dark");}var meta=document.querySelector('meta[name="theme-color"]');if(meta){meta.setAttribute("content",d?"#161513":"#FAF7F2");}}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -35,9 +41,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
-      <body className="min-h-screen overflow-x-clip bg-[#FAF7F2] text-[#1A1918] antialiased">
-        <MotionProvider>{children}</MotionProvider>
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen overflow-x-clip bg-paper-canvas text-ink-primary antialiased">
+        <ThemeProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowRight, Clock, FileText, Lock, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Input } from "@/components/ui/Input";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/States";
 
@@ -100,7 +101,8 @@ export function PublicExamEntryClient() {
   };
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F2] px-4 py-10">
+    <main className="relative flex min-h-screen flex-col items-center justify-center bg-paper-canvas px-4 py-10">
+      <ThemeToggle variant="icon" className="fixed right-4 top-4 z-30" />
       <div className="w-full max-w-lg space-y-6">
         <div className="flex justify-center">
           <GradaWordmark href="/" />
@@ -111,56 +113,56 @@ export function PublicExamEntryClient() {
         ) : error || !exam ? (
           <ErrorState message={error || "Không tìm thấy bài thi."} onRetry={load} />
         ) : (
-          <div className="animate-paper-settle rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-5 sm:p-8 space-y-5">
+          <div className="animate-paper-settle rounded border border-paper-rule border-t-2 border-t-accent-teal bg-paper-sheet p-5 sm:p-8 space-y-5">
             <div>
-              <p className="font-mono-num text-xs font-medium text-[#0F3D3E]">
+              <p className="font-mono-num text-xs font-medium text-accent-teal">
                 MÃ ĐỀ THI · {exam.shareCode}
               </p>
-              <h1 className="mt-1.5 font-editorial text-xl sm:text-2xl font-semibold text-[#1A1918]">
+              <h1 className="mt-1.5 font-editorial text-xl sm:text-2xl font-semibold text-ink-primary">
                 {exam.title}
               </h1>
-              <p className="mt-1 text-xs text-[#57534E]">
-                Giảng viên: <strong className="text-[#1A1918]">{exam.teacherName}</strong>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Giảng viên: <strong className="text-ink-primary">{exam.teacherName}</strong>
                 {exam.className ? ` · Lớp: ${exam.className}` : ""}
               </p>
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2] py-2.5 text-center">
+            <div className="grid grid-cols-3 divide-x divide-paper-rule rounded border border-paper-rule bg-paper-canvas py-2.5 text-center">
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Thời lượng
                 </p>
-                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
-                  <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-ink-primary">
+                  <Clock className="h-3.5 w-3.5 text-accent-teal" />
                   {exam.durationMinutes}p
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Số câu
                 </p>
-                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
-                  <FileText className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-ink-primary">
+                  <FileText className="h-3.5 w-3.5 text-accent-teal" />
                   {exam.questionCount}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Số lượt
                 </p>
-                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#1A1918]">
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-ink-primary">
                   {exam.maxAttempts === 0 ? "Không giới hạn" : `${exam.maxAttempts} lượt`}
                 </p>
               </div>
             </div>
 
             {!exam.isOpen ? (
-              <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-4 text-center text-xs text-[#B9382C]">
+              <div className="rounded border border-accent-red/40 bg-accent-red-tint p-4 text-center text-xs text-accent-red">
                 Bài thi hiện chưa mở hoặc đã hết thời gian làm bài.
               </div>
             ) : currentUser ? (
               <form onSubmit={handleStart} className="space-y-4">
-                <div className="flex items-center gap-2 rounded border border-[#E4DDD0] bg-[#E6F0EF]/50 px-3.5 py-2.5 text-xs text-[#0F3D3E]">
+                <div className="flex items-center gap-2 rounded border border-paper-rule bg-accent-teal-tint/50 px-3.5 py-2.5 text-xs text-accent-teal">
                   <UserCheck className="h-4 w-4 shrink-0" />
                   <span>
                     Đang đăng nhập với tên: <strong>{currentUser.name}</strong>
@@ -168,7 +170,7 @@ export function PublicExamEntryClient() {
                 </div>
 
                 {startError ? (
-                  <p className="text-xs font-medium text-[#B9382C]">{startError}</p>
+                  <p className="text-xs font-medium text-accent-red">{startError}</p>
                 ) : null}
 
                 <Button type="submit" disabled={starting} className="w-full">
@@ -179,7 +181,7 @@ export function PublicExamEntryClient() {
                 <div className="text-center">
                   <Link
                     href="/student"
-                    className="text-xs font-medium text-[#57534E] hover:text-[#0F3D3E] hover:underline"
+                    className="text-xs font-medium text-ink-secondary hover:text-accent-teal hover:underline"
                   >
                     ← Quay lại trang học sinh
                   </Link>
@@ -205,7 +207,7 @@ export function PublicExamEntryClient() {
                 />
 
                 {startError ? (
-                  <p className="text-xs font-medium text-[#B9382C]">{startError}</p>
+                  <p className="text-xs font-medium text-accent-red">{startError}</p>
                 ) : null}
 
                 <Button type="submit" disabled={starting} className="w-full">
@@ -213,11 +215,11 @@ export function PublicExamEntryClient() {
                   <ArrowRight className="h-4 w-4" />
                 </Button>
 
-                <p className="text-center text-xs text-[#57534E]">
+                <p className="text-center text-xs text-ink-secondary">
                   Đã có tài khoản?{" "}
                   <Link
                     href={`/login?next=/exam/${exam.shareCode}`}
-                    className="font-medium text-[#0F3D3E] hover:underline"
+                    className="font-medium text-accent-teal hover:underline"
                   >
                     Đăng nhập để lưu vào lịch sử
                   </Link>
@@ -225,8 +227,8 @@ export function PublicExamEntryClient() {
               </form>
             ) : (
               <div className="space-y-3 text-center">
-                <div className="flex items-center justify-center gap-2 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3 text-xs text-[#57534E]">
-                  <Lock className="h-4 w-4 text-[#0F3D3E]" />
+                <div className="flex items-center justify-center gap-2 rounded border border-paper-rule bg-paper-canvas px-4 py-3 text-xs text-ink-secondary">
+                  <Lock className="h-4 w-4 text-accent-teal" />
                   <span>Bài thi này yêu cầu đăng nhập tài khoản Grada trước khi làm bài.</span>
                 </div>
                 <Link href={`/login?next=/exam/${exam.shareCode}`} className="block">

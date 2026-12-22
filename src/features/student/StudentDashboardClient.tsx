@@ -196,40 +196,40 @@ export function StudentDashboardClient() {
             return (
               <div
                 key={a.id}
-                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="min-w-0 flex-1 text-sm font-semibold text-[#1A1918] break-words">
+                  <h3 className="min-w-0 flex-1 text-sm font-semibold text-ink-primary break-words">
                     {a.title}
                   </h3>
                   {inProgress ? (
-                    <span className="shrink-0 rounded bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-medium text-[#B45309]">
+                    <span className="shrink-0 rounded bg-status-warn-tint px-2 py-0.5 text-[11px] font-medium text-status-warn">
                       Đang làm dở
                     </span>
                   ) : now < openAt ? (
-                    <span className="shrink-0 rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                    <span className="shrink-0 rounded bg-paper-stone px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                       Sắp mở
                     </span>
                   ) : now > closeAt ? (
-                    <span className="shrink-0 rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                    <span className="shrink-0 rounded bg-paper-stone px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                       Đã đóng
                     </span>
                   ) : (
-                    <span className="shrink-0 rounded bg-[#E8F3EC] px-2 py-0.5 text-[11px] font-medium text-[#2D6A4F]">
+                    <span className="shrink-0 rounded bg-status-save-tint px-2 py-0.5 text-[11px] font-medium text-status-save">
                       Đang mở
                     </span>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary">
                   <span className="inline-flex items-center gap-1">
                     {isLinkSection && !a.class ? (
-                      <Link2 className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                      <Link2 className="h-3.5 w-3.5 text-accent-teal" />
                     ) : null}
                     {sourceLabel}
                   </span>
                   <span className="font-mono-num inline-flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                    <Clock className="h-3.5 w-3.5 text-accent-teal" />
                     {a.durationMinutes} phút
                   </span>
                   <span className="font-mono-num">
@@ -240,7 +240,7 @@ export function StudentDashboardClient() {
                 </div>
 
                 {submittedAttempts.length > 0 || canStart ? (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[#E4DDD0] pt-3">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-paper-rule pt-3">
                     {canStart ? (
                       <Button
                         size="sm"
@@ -281,9 +281,9 @@ export function StudentDashboardClient() {
         </div>
 
         {/* Bảng trên Tablet / Desktop */}
-        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+        <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+            <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase tracking-wider text-ink-secondary">
               <tr>
                 <th className="px-4 py-3">Tên bài thi</th>
                 <th className="px-4 py-3">{isLinkSection ? "Nguồn" : "Lớp"}</th>
@@ -293,7 +293,7 @@ export function StudentDashboardClient() {
                 <th className="px-4 py-3 text-right">Hành động</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4DDD0]">
+            <tbody className="divide-y divide-paper-rule">
               {items.map((a) => {
                 const openAt = new Date(a.openAt).getTime();
                 const closeAt = new Date(a.closeAt).getTime();
@@ -306,40 +306,40 @@ export function StudentDashboardClient() {
                 const sourceLabel = a.class?.name ?? "Link thi trực tiếp";
 
                 return (
-                  <tr key={a.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
-                    <td className="px-4 py-3.5 font-medium text-[#1A1918]">{a.title}</td>
-                    <td className="px-4 py-3.5 text-[#57534E]">
+                  <tr key={a.id} className="transition-colors duration-150 hover:bg-paper-canvas/80">
+                    <td className="px-4 py-3.5 font-medium text-ink-primary">{a.title}</td>
+                    <td className="px-4 py-3.5 text-ink-secondary">
                       <span className="inline-flex items-center gap-1.5">
                         {isLinkSection && !a.class ? (
-                          <Link2 className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                          <Link2 className="h-3.5 w-3.5 text-accent-teal" />
                         ) : null}
                         {sourceLabel}
                       </span>
                     </td>
-                    <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                    <td className="font-mono-num px-4 py-3.5 text-ink-secondary">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {a.durationMinutes} phút
                       </span>
                     </td>
-                    <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                    <td className="font-mono-num px-4 py-3.5 text-ink-secondary">
                       {a.maxAttempts === 0 ? "Không giới hạn" : `${remaining}/${a.maxAttempts}`}
                     </td>
                     <td className="px-4 py-3.5">
                       {inProgress ? (
-                        <span className="rounded bg-[#FEF3C7] px-2 py-0.5 text-xs font-medium text-[#B45309]">
+                        <span className="rounded bg-status-warn-tint px-2 py-0.5 text-xs font-medium text-status-warn">
                           Đang làm dở
                         </span>
                       ) : now < openAt ? (
-                        <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                        <span className="rounded bg-paper-stone px-2 py-0.5 text-xs font-medium text-ink-secondary">
                           Sắp mở
                         </span>
                       ) : now > closeAt ? (
-                        <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                        <span className="rounded bg-paper-stone px-2 py-0.5 text-xs font-medium text-ink-secondary">
                           Đã đóng
                         </span>
                       ) : (
-                        <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
+                        <span className="rounded bg-status-save-tint px-2 py-0.5 text-xs font-medium text-status-save">
                           Đang mở
                         </span>
                       )}
@@ -398,7 +398,7 @@ export function StudentDashboardClient() {
   return (
     <div className="space-y-8">
       {/* Thanh tham gia lớp bằng mã */}
-      <section className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
+      <section className="rounded border border-paper-rule bg-paper-sheet p-5">
         <form onSubmit={handleJoin} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
             <Input
@@ -429,7 +429,7 @@ export function StudentDashboardClient() {
               exit={{ opacity: 0 }}
               transition={FAST_TRANSITION}
               className={`mt-2.5 text-xs font-medium ${
-                joinMessage.type === "ok" ? "text-[#2D6A4F]" : "text-[#B9382C]"
+                joinMessage.type === "ok" ? "text-status-save" : "text-accent-red"
               }`}
             >
               {joinMessage.text}
@@ -445,7 +445,7 @@ export function StudentDashboardClient() {
       ) : (
         <>
           <section className="space-y-3">
-            <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+            <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
               Lớp học đã tham gia
             </h1>
             {classes.length === 0 ? (
@@ -458,16 +458,16 @@ export function StudentDashboardClient() {
                 {classes.map((cls) => (
                   <div
                     key={cls.id}
-                    className="rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-5 transition-colors duration-150 hover:border-[#CFC6B6]"
+                    className="rounded border border-paper-rule border-t-2 border-t-accent-teal bg-paper-sheet p-5 transition-colors duration-150 hover:border-paper-strong"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <BookOpen className="h-4 w-4 shrink-0 text-[#0F3D3E]" strokeWidth={1.75} />
-                      <code className="font-mono-num text-xs text-[#57534E]">{cls.joinCode}</code>
+                      <BookOpen className="h-4 w-4 shrink-0 text-accent-teal" strokeWidth={1.75} />
+                      <code className="font-mono-num text-xs text-ink-secondary">{cls.joinCode}</code>
                     </div>
-                    <h2 className="mt-3 font-editorial text-lg font-semibold text-[#1A1918]">
+                    <h2 className="mt-3 font-editorial text-lg font-semibold text-ink-primary">
                       {cls.name}
                     </h2>
-                    <p className="mt-1 text-xs text-[#57534E]">Giảng viên: {cls.teacherName}</p>
+                    <p className="mt-1 text-xs text-ink-secondary">Giảng viên: {cls.teacherName}</p>
                   </div>
                 ))}
               </div>
@@ -475,7 +475,7 @@ export function StudentDashboardClient() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            <h2 className="font-editorial text-xl font-semibold text-ink-primary">
               Bài thi được giao
             </h2>
             {assignments.length === 0 ? (
@@ -491,10 +491,10 @@ export function StudentDashboardClient() {
           {linkAssignments.length > 0 ? (
             <section className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+                <h2 className="font-editorial text-xl font-semibold text-ink-primary">
                   Bài thi qua link đã tham gia ({linkAssignments.length})
                 </h2>
-                <span className="text-xs text-[#57534E]">
+                <span className="text-xs text-ink-secondary">
                   Các bài thi bạn đã mở trực tiếp từ liên kết chia sẻ
                 </span>
               </div>
@@ -537,47 +537,47 @@ export function StudentDashboardClient() {
         {previewAssignment ? (
           <div className="space-y-4">
             <div>
-              <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+              <h3 className="font-editorial text-lg font-semibold text-ink-primary">
                 {previewAssignment.title}
               </h3>
-              <p className="mt-0.5 text-xs text-[#57534E]">
+              <p className="mt-0.5 text-xs text-ink-secondary">
                 {previewAssignment.class ? "Lớp: " : "Nguồn: "}
-                <strong className="text-[#1A1918]">
+                <strong className="text-ink-primary">
                   {previewAssignment.class?.name ?? "Link thi trực tiếp"}
                 </strong>
               </p>
             </div>
-            <div className="grid grid-cols-3 divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2] py-2.5 text-center">
+            <div className="grid grid-cols-3 divide-x divide-paper-rule rounded border border-paper-rule bg-paper-canvas py-2.5 text-center">
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Thời lượng
                 </p>
-                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
-                  <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-ink-primary">
+                  <Clock className="h-3.5 w-3.5 text-accent-teal" />
                   {previewAssignment.durationMinutes}p
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Số câu
                 </p>
-                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
-                  <FileText className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-ink-primary">
+                  <FileText className="h-3.5 w-3.5 text-accent-teal" />
                   {previewAssignment.revision?._count.questions ?? "—"}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Số lượt
                 </p>
-                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#1A1918]">
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-ink-primary">
                   {previewAssignment.maxAttempts === 0
                     ? "Không giới hạn"
                     : `${Math.max(0, previewAssignment.maxAttempts - previewAssignment.attempts.length)}/${previewAssignment.maxAttempts}`}
                 </p>
               </div>
             </div>
-            <p className="text-xs text-[#57534E]">
+            <p className="text-xs text-ink-secondary">
               Đồng hồ đếm ngược sẽ bắt đầu tính ngay khi bạn bấm &ldquo;Bắt đầu làm bài ngay&rdquo;.
             </p>
           </div>
@@ -600,20 +600,20 @@ export function StudentDashboardClient() {
       >
         {historyAssignment ? (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2] py-2.5 text-center">
+            <div className="grid grid-cols-2 divide-x divide-paper-rule rounded border border-paper-rule bg-paper-canvas py-2.5 text-center">
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Số lượt đã nộp
                 </p>
-                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#1A1918]">
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-ink-primary">
                   {historySubmitted.length} lượt
                 </p>
               </div>
               <div>
-                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                <p className="text-[10px] font-medium uppercase tracking-wider text-ink-secondary">
                   Điểm cao nhất
                 </p>
-                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#0F3D3E]">
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-accent-teal">
                   {historyBestScore.toFixed(2)} / {historyMaxPoints.toFixed(2)}
                 </p>
               </div>
@@ -623,18 +623,18 @@ export function StudentDashboardClient() {
               {historySubmitted.map((at) => (
                 <div
                   key={at.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded border border-paper-rule bg-paper-sheet p-3"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-num rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-semibold text-[#1A1918]">
+                      <span className="font-mono-num rounded bg-paper-stone px-2 py-0.5 text-xs font-semibold text-ink-primary">
                         Lần #{at.attemptNumber}
                       </span>
-                      <span className="font-mono-num text-sm font-bold text-[#0F3D3E]">
+                      <span className="font-mono-num text-sm font-bold text-accent-teal">
                         {(at.totalScore ?? 0).toFixed(2)} / {historyMaxPoints.toFixed(2)}đ
                       </span>
                     </div>
-                    <p className="font-mono-num text-xs text-[#57534E]">
+                    <p className="font-mono-num text-xs text-ink-secondary">
                       Thời gian: {formatAttemptDuration(at.durationSeconds ?? null)}
                       {at.submittedAt
                         ? ` · ${new Date(at.submittedAt).toLocaleString("vi-VN")}`

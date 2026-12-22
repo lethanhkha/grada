@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { GradaWordmark } from "@/components/ui/GradaWordmark";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { MathContent } from "@/components/ui/MathContent";
 import { Modal } from "@/components/ui/Modal";
@@ -524,36 +525,36 @@ export function ExamRoomClient() {
   };
 
   const omrPanel = (
-    <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-4">
+    <div className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-4">
       <div>
-        <div className="flex items-center justify-between text-xs font-semibold text-[#1A1918]">
+        <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
           <span>Phiếu tô trắc nghiệm (OMR)</span>
-          <span className="font-mono-num text-[#0F3D3E]">
+          <span className="font-mono-num text-accent-teal">
             {answeredCount}/{exam.questions.length}
           </span>
         </div>
         {/* Thước đo tiến độ */}
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded bg-[#F2ECE1]">
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded bg-paper-stone">
           <div
-            className="h-full bg-[#0F3D3E] transition-[width] duration-300 ease-[var(--ease-paper-out)]"
+            className="h-full bg-accent-teal transition-[width] duration-300 ease-[var(--ease-paper-out)]"
             style={{ width: `${progressPct}%` }}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#57534E]">
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-ink-secondary">
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[2px] bg-[#0F3D3E]" /> Đã tô
+          <span className="h-3 w-3 rounded-[2px] bg-accent-teal" /> Đã tô
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[2px] border-2 border-[#1A1918] bg-[#FFFDF9]" /> Đang
+          <span className="h-3 w-3 rounded-[2px] border-2 border-ink-primary bg-paper-sheet" /> Đang
           xem
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[2px] border border-[#B45309] bg-[#FEF3C7]" /> Xem lại
+          <span className="h-3 w-3 rounded-[2px] border border-status-warn bg-status-warn-tint" /> Xem lại
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[2px] bg-[#F2ECE1]" /> Chưa tô
+          <span className="h-3 w-3 rounded-[2px] bg-paper-stone" /> Chưa tô
         </span>
       </div>
 
@@ -563,7 +564,7 @@ export function ExamRoomClient() {
             <button
               type="button"
               onClick={() => jumpNextInList(flaggedIndices)}
-              className="w-full rounded border border-[#B45309]/40 bg-[#FEF3C7] px-2.5 py-1.5 text-xs font-semibold text-[#B45309] transition-colors hover:bg-[#B45309] hover:text-[#FFFDF9] cursor-pointer"
+              className="w-full rounded border border-status-warn/40 bg-status-warn-tint px-2.5 py-1.5 text-xs font-semibold text-status-warn transition-colors hover:bg-status-warn hover:text-on-accent cursor-pointer"
             >
               Xem lại tiếp theo ({flaggedIndices.length})
             </button>
@@ -572,7 +573,7 @@ export function ExamRoomClient() {
             <button
               type="button"
               onClick={() => jumpNextInList(unansweredIndices)}
-              className="w-full rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-2.5 py-1.5 text-xs font-semibold text-[#0F3D3E] transition-colors hover:bg-[#0F3D3E] hover:text-[#FFFDF9] cursor-pointer"
+              className="w-full rounded border border-accent-teal/30 bg-accent-teal-tint px-2.5 py-1.5 text-xs font-semibold text-accent-teal transition-colors hover:bg-accent-teal hover:text-on-accent cursor-pointer"
             >
               Câu chưa làm ({unansweredIndices.length})
             </button>
@@ -590,14 +591,14 @@ export function ExamRoomClient() {
           const isFlagged = Boolean(d?.flagged);
           const isCurrent = idx === currentIdx;
 
-          let cls = "bg-[#F2ECE1] text-[#57534E] border border-transparent";
+          let cls = "bg-paper-stone text-ink-secondary border border-transparent";
           if (isFlagged) {
-            cls = "bg-[#FEF3C7] text-[#B45309] border border-[#B45309]";
+            cls = "bg-status-warn-tint text-status-warn border border-status-warn";
           } else if (isDone) {
-            cls = "bg-[#0F3D3E] text-[#FFFDF9] border border-[#0F3D3E]";
+            cls = "bg-accent-teal text-on-accent border border-accent-teal";
           }
           if (isCurrent) {
-            cls += " ring-2 ring-[#1A1918] ring-offset-1";
+            cls += " ring-2 ring-ink-primary ring-offset-1";
           }
 
           return (
@@ -613,32 +614,32 @@ export function ExamRoomClient() {
         })}
       </div>
 
-      <div className="border-t border-[#E4DDD0] pt-3">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
-          <Keyboard className="h-3.5 w-3.5 text-[#0F3D3E]" />
+      <div className="border-t border-paper-rule pt-3">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
+          <Keyboard className="h-3.5 w-3.5 text-accent-teal" />
           Phím tắt nhanh
         </div>
-        <div className="mt-2 space-y-1.5 text-[11px] text-[#57534E]">
+        <div className="mt-2 space-y-1.5 text-[11px] text-ink-secondary">
           <div className="flex items-center justify-between gap-2">
             <span>Chọn / bỏ đáp án</span>
-            <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+            <kbd className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-primary">
               1–9
             </kbd>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span>Câu trước / sau</span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+              <kbd className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-primary">
                 ←
               </kbd>
-              <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+              <kbd className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-primary">
                 →
               </kbd>
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span>Đánh dấu xem lại</span>
-            <kbd className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#1A1918]">
+            <kbd className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-1.5 py-0.5 text-[10px] font-semibold text-ink-primary">
               F
             </kbd>
           </div>
@@ -648,14 +649,14 @@ export function ExamRoomClient() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-paper-canvas">
       {/* Sticky Header tối giản chống nhiễu */}
-      <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
+      <header className="sticky top-0 z-40 border-b border-paper-rule bg-paper-sheet/95 backdrop-blur-[2px]">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <GradaWordmark href="/student" />
-            <span className="hidden h-4 w-px bg-[#E4DDD0] sm:inline-block" />
-            <span className="hidden truncate text-sm font-medium text-[#1A1918] sm:inline">
+            <span className="hidden h-4 w-px bg-paper-rule sm:inline-block" />
+            <span className="hidden truncate text-sm font-medium text-ink-primary sm:inline">
               {exam.assignmentTitle}
             </span>
           </div>
@@ -674,35 +675,37 @@ export function ExamRoomClient() {
               className="inline-flex items-center text-xs sm:hidden"
             >
               {saveStatus === "offline" ? (
-                <WifiOff className="h-4 w-4 text-[#B45309]" />
+                <WifiOff className="h-4 w-4 text-status-warn" />
               ) : saveStatus === "saving" ? (
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#57534E]" />
+                <span className="h-2 w-2 animate-pulse rounded-full bg-ink-secondary" />
               ) : (
-                <Check className="h-4 w-4 text-[#2D6A4F]" />
+                <Check className="h-4 w-4 text-status-save" />
               )}
             </span>
 
             <span className="hidden items-center gap-1.5 text-xs sm:inline-flex">
               {saveStatus === "offline" ? (
-                <span className="inline-flex items-center gap-1 text-[#B45309]">
+                <span className="inline-flex items-center gap-1 text-status-warn">
                   <WifiOff className="h-3.5 w-3.5" />
                   Mất mạng — đã lưu tạm trên máy
                 </span>
               ) : saveStatus === "saving" ? (
-                <span className="text-[#57534E]">Đang lưu...</span>
+                <span className="text-ink-secondary">Đang lưu...</span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[#2D6A4F]">
+                <span className="inline-flex items-center gap-1 text-status-save">
                   <Check className="h-3.5 w-3.5" />
                   {lastSavedText ? `Đã lưu lúc ${lastSavedText}` : "Đã đồng bộ"}
                 </span>
               )}
             </span>
 
+            <ThemeToggle variant="icon" />
+
             <div
               className={`font-mono-num inline-flex items-center gap-1 rounded border px-2.5 py-1 text-sm font-semibold transition-colors duration-200 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-base ${
                 isLowTime
-                  ? "animate-low-time border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
-                  : "border-[#E4DDD0] bg-[#F2ECE1] text-[#1A1918]"
+                  ? "animate-low-time border-accent-red bg-accent-red-tint text-accent-red"
+                  : "border-paper-rule bg-paper-stone text-ink-primary"
               }`}
             >
               <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -720,21 +723,21 @@ export function ExamRoomClient() {
         {/* Cột trái: Tờ giấy thi */}
         <section className="space-y-4 lg:col-span-8">
           {/* Thanh chọn chế độ hiển thị Danh sách / Từng câu */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3.5 py-2.5">
-            <span className="text-xs font-medium text-[#57534E]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-paper-rule bg-paper-sheet px-3.5 py-2.5">
+            <span className="text-xs font-medium text-ink-secondary">
               Hiển thị đề thi{" "}
-              <span className="font-mono-num text-[#0F3D3E]">
+              <span className="font-mono-num text-accent-teal">
                 ({answeredCount}/{exam.questions.length} đã làm)
               </span>
             </span>
-            <div className="inline-flex rounded border border-[#E4DDD0] bg-[#F2ECE1] p-0.5">
+            <div className="inline-flex rounded border border-paper-rule bg-paper-stone p-0.5">
               <button
                 type="button"
                 onClick={() => changeViewMode("list")}
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === "list"
-                    ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
-                    : "text-[#57534E] hover:text-[#1A1918]"
+                    ? "bg-paper-sheet text-accent-teal shadow-xs"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <Rows3 className="h-3.5 w-3.5" />
@@ -745,8 +748,8 @@ export function ExamRoomClient() {
                 onClick={() => changeViewMode("single")}
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                   viewMode === "single"
-                    ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
-                    : "text-[#57534E] hover:text-[#1A1918]"
+                    ? "bg-paper-sheet text-accent-teal shadow-xs"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 <Square className="h-3.5 w-3.5" />
@@ -769,19 +772,19 @@ export function ExamRoomClient() {
                     key={q.id}
                     id={`exam-q-${qIdx}`}
                     onClick={() => setCurrentIdx(qIdx)}
-                    className={`overflow-hidden rounded border bg-[#FFFDF9] p-4 transition-colors sm:p-6 ${
-                      isFocused ? "border-[#0F3D3E]/50" : "border-[#E4DDD0]"
+                    className={`overflow-hidden rounded border bg-paper-sheet p-4 transition-colors sm:p-6 ${
+                      isFocused ? "border-accent-teal/50" : "border-paper-rule"
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-rule pb-3">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
+                        <span className="font-mono-num text-sm font-semibold text-accent-teal">
                           Câu {qIdx + 1} / {exam.questions.length}
                         </span>
-                        <span className="rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                        <span className="rounded border border-paper-rule bg-paper-canvas px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                           {questionTypeLabel(q.type)}
                         </span>
-                        <span className="font-mono-num text-xs text-[#57534E]">
+                        <span className="font-mono-num text-xs text-ink-secondary">
                           ({q.points} điểm)
                         </span>
                       </div>
@@ -795,8 +798,8 @@ export function ExamRoomClient() {
                         }}
                         className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
                           qDraft.flagged
-                            ? "border-[#B45309] bg-[#FEF3C7] text-[#B45309]"
-                            : "border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E] hover:border-[#CFC6B6] hover:text-[#1A1918]"
+                            ? "border-status-warn bg-status-warn-tint text-status-warn"
+                            : "border-paper-rule bg-paper-canvas text-ink-secondary hover:border-paper-strong hover:text-ink-primary"
                         }`}
                       >
                         <Flag className="h-3 w-3" />
@@ -818,7 +821,7 @@ export function ExamRoomClient() {
                             updateAnswer(q.id, { essayText: e.target.value })
                           }
                           placeholder="Trình bày câu trả lời tự luận của bạn tại đây..."
-                          className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3.5 text-sm leading-relaxed text-[#1A1918] transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+                          className="w-full rounded border border-paper-rule bg-paper-canvas p-3.5 text-sm leading-relaxed text-ink-primary transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
                         />
                       ) : (
                         q.choices.map((choice, cIdx) => {
@@ -841,15 +844,15 @@ export function ExamRoomClient() {
                               }}
                               className={`flex min-h-[50px] w-full items-start gap-3 rounded border p-3.5 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.995] cursor-pointer sm:p-4 ${
                                 selected
-                                  ? "border-[#0F3D3E] bg-[#E6F0EF]"
-                                  : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#CFC6B6]"
+                                  ? "border-accent-teal bg-accent-teal-tint"
+                                  : "border-paper-rule bg-paper-sheet hover:border-paper-strong"
                               }`}
                             >
                               <span
                                 className={`font-mono-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold transition-colors duration-150 ${
                                   selected
-                                    ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                                    : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E]"
+                                    ? "border-accent-teal bg-accent-teal text-on-accent"
+                                    : "border-paper-strong bg-paper-canvas text-ink-secondary"
                                 }`}
                               >
                                 {letter}
@@ -863,8 +866,8 @@ export function ExamRoomClient() {
                                   title={`Phím tắt ${cIdx + 1}`}
                                   className={`font-mono-num mt-0.5 hidden h-5 min-w-5 shrink-0 items-center justify-center rounded border px-1 text-[11px] font-semibold sm:inline-flex ${
                                     selected
-                                      ? "border-[#0F3D3E]/30 bg-[#0F3D3E]/10 text-[#0F3D3E]"
-                                      : "border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E]"
+                                      ? "border-accent-teal/30 bg-accent-teal/10 text-accent-teal"
+                                      : "border-paper-rule bg-paper-canvas text-ink-secondary"
                                   }`}
                                 >
                                   {cIdx + 1}
@@ -880,7 +883,7 @@ export function ExamRoomClient() {
               })}
             </div>
           ) : (
-            <div className="overflow-hidden rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 sm:p-8">
+            <div className="overflow-hidden rounded border border-paper-rule bg-paper-sheet p-4 sm:p-8">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={currentQuestion.id}
@@ -889,16 +892,16 @@ export function ExamRoomClient() {
                 exit={{ opacity: 0, x: navDir * -10 }}
                 transition={{ duration: 0.18, ease: EASE_PAPER_OUT }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-rule pb-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-num text-sm font-semibold text-[#0F3D3E]">
+                    <span className="font-mono-num text-sm font-semibold text-accent-teal">
                       Câu {currentIdx + 1} / {exam.questions.length}
                     </span>
-                    <span className="rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                    <span className="rounded border border-paper-rule bg-paper-canvas px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                       {questionTypeLabel(currentQuestion.type)}
                     </span>
                   </div>
-                  <span className="font-mono-num text-xs text-[#57534E]">
+                  <span className="font-mono-num text-xs text-ink-secondary">
                     ({currentQuestion.points} điểm)
                   </span>
                 </div>
@@ -919,7 +922,7 @@ export function ExamRoomClient() {
                         updateAnswer(currentQuestion.id, { essayText: e.target.value })
                       }
                       placeholder="Trình bày câu trả lời tự luận của bạn tại đây..."
-                      className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-4 text-sm leading-relaxed text-[#1A1918] transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+                      className="w-full rounded border border-paper-rule bg-paper-canvas p-4 text-sm leading-relaxed text-ink-primary transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
                     />
                   ) : (
                     currentQuestion.choices.map((choice, cIdx) => {
@@ -941,8 +944,8 @@ export function ExamRoomClient() {
                           }}
                           className={`flex min-h-[52px] w-full items-start gap-3 rounded border p-3.5 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.995] cursor-pointer sm:p-4 ${
                             selected
-                              ? "border-[#0F3D3E] bg-[#E6F0EF]"
-                              : "border-[#E4DDD0] bg-[#FFFDF9] hover:border-[#CFC6B6]"
+                              ? "border-accent-teal bg-accent-teal-tint"
+                              : "border-paper-rule bg-paper-sheet hover:border-paper-strong"
                           }`}
                         >
                           <m.span
@@ -950,8 +953,8 @@ export function ExamRoomClient() {
                             transition={{ duration: 0.18, ease: EASE_PAPER_OUT }}
                             className={`font-mono-num mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold transition-colors duration-150 ${
                               selected
-                                ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                                : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E]"
+                                ? "border-accent-teal bg-accent-teal text-on-accent"
+                                : "border-paper-strong bg-paper-canvas text-ink-secondary"
                             }`}
                           >
                             {letter}
@@ -965,8 +968,8 @@ export function ExamRoomClient() {
                               title={`Phím tắt ${cIdx + 1}`}
                               className={`font-mono-num mt-0.5 hidden h-5 min-w-5 shrink-0 items-center justify-center rounded border px-1 text-[11px] font-semibold sm:inline-flex ${
                                 selected
-                                  ? "border-[#0F3D3E]/30 bg-[#0F3D3E]/10 text-[#0F3D3E]"
-                                  : "border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E]"
+                                  ? "border-accent-teal/30 bg-accent-teal/10 text-accent-teal"
+                                  : "border-paper-rule bg-paper-canvas text-ink-secondary"
                               }`}
                             >
                               {cIdx + 1}
@@ -980,7 +983,7 @@ export function ExamRoomClient() {
               </m.div>
             </AnimatePresence>
 
-            <div className="mt-8 hidden flex-wrap items-center justify-between gap-3 border-t border-[#E4DDD0] pt-5 lg:flex">
+            <div className="mt-8 hidden flex-wrap items-center justify-between gap-3 border-t border-paper-rule pt-5 lg:flex">
               <Button
                 variant="secondary"
                 size="sm"
@@ -989,7 +992,7 @@ export function ExamRoomClient() {
                   updateAnswer(currentQuestion.id, { flagged: nextFlag }, { immediate: true });
                 }}
                 className={
-                  currentDraft.flagged ? "border-[#B45309] bg-[#FEF3C7] text-[#B45309]" : ""
+                  currentDraft.flagged ? "border-status-warn bg-status-warn-tint text-status-warn" : ""
                 }
               >
                 <Flag className="h-3.5 w-3.5" />
@@ -1008,7 +1011,7 @@ export function ExamRoomClient() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Câu trước
-                  <kbd className="font-mono-num ml-1 hidden rounded border border-[#CFC6B6] bg-[#FAF7F2] px-1 text-[10px] text-[#57534E] sm:inline-block">
+                  <kbd className="font-mono-num ml-1 hidden rounded border border-paper-strong bg-paper-canvas px-1 text-[10px] text-ink-secondary sm:inline-block">
                     ←
                   </kbd>
                 </Button>
@@ -1018,7 +1021,7 @@ export function ExamRoomClient() {
                   onClick={() => navigateTo(currentIdx + 1)}
                 >
                   Câu sau
-                  <kbd className="font-mono-num ml-1 hidden rounded border border-[#FFFDF9]/30 bg-[#FFFDF9]/15 px-1 text-[10px] text-[#FFFDF9] sm:inline-block">
+                  <kbd className="font-mono-num ml-1 hidden rounded border border-paper-sheet/30 bg-paper-sheet/15 px-1 text-[10px] text-on-accent sm:inline-block">
                     →
                   </kbd>
                   <ChevronRight className="h-4 w-4" />
@@ -1036,14 +1039,14 @@ export function ExamRoomClient() {
       </main>
 
       {/* Thanh điều khiển cố định dưới cùng cho Mobile */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E4DDD0] bg-[#FFFDF9]/95 px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-paper-rule bg-paper-sheet/95 px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-[2px] lg:hidden">
         {viewMode === "list" ? (
           <div className="mx-auto grid max-w-lg grid-cols-3 gap-1.5">
             {unansweredIndices.length > 0 ? (
               <button
                 type="button"
                 onClick={() => jumpNextInList(unansweredIndices)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 text-xs font-medium text-[#1A1918] cursor-pointer"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-paper-rule bg-paper-canvas px-2 text-xs font-medium text-ink-primary cursor-pointer"
               >
                 <span>Chưa làm ({unansweredIndices.length})</span>
               </button>
@@ -1051,7 +1054,7 @@ export function ExamRoomClient() {
               <button
                 type="button"
                 onClick={() => jumpNextInList(flaggedIndices)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#B45309] bg-[#FEF3C7] px-2 text-xs font-medium text-[#B45309] cursor-pointer"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-status-warn bg-status-warn-tint px-2 text-xs font-medium text-status-warn cursor-pointer"
               >
                 <Flag className="h-3.5 w-3.5 shrink-0" />
                 <span>Xem lại ({flaggedIndices.length})</span>
@@ -1060,7 +1063,7 @@ export function ExamRoomClient() {
               <button
                 type="button"
                 onClick={() => setSubmitOpen(true)}
-                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#0F3D3E] bg-[#0F3D3E] px-2 text-xs font-semibold text-[#FFFDF9] cursor-pointer"
+                className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-accent-teal bg-accent-teal px-2 text-xs font-semibold text-on-accent cursor-pointer"
               >
                 <Check className="h-3.5 w-3.5 shrink-0" />
                 <span>Đã đủ — Nộp</span>
@@ -1070,7 +1073,7 @@ export function ExamRoomClient() {
             <button
               type="button"
               onClick={() => setMobileOmrOpen(true)}
-              className="font-mono-num flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-2 text-xs font-semibold text-[#0F3D3E] cursor-pointer"
+              className="font-mono-num flex min-h-[44px] items-center justify-center gap-1 rounded border border-accent-teal/30 bg-accent-teal-tint px-2 text-xs font-semibold text-accent-teal cursor-pointer"
             >
               <ListChecks className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -1081,7 +1084,7 @@ export function ExamRoomClient() {
             <button
               type="button"
               onClick={() => changeViewMode("single")}
-              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 text-xs font-medium text-[#1A1918] cursor-pointer"
+              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-paper-rule bg-paper-canvas px-2 text-xs font-medium text-ink-primary cursor-pointer"
             >
               <Square className="h-3.5 w-3.5 shrink-0" />
               <span>Từng câu</span>
@@ -1093,7 +1096,7 @@ export function ExamRoomClient() {
               type="button"
               disabled={currentIdx === 0}
               onClick={() => navigateTo(currentIdx - 1)}
-              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 text-xs font-medium text-[#1A1918] disabled:opacity-40 cursor-pointer"
+              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-paper-rule bg-paper-canvas px-2 text-xs font-medium text-ink-primary disabled:opacity-40 cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4 shrink-0" />
               <span>Trước</span>
@@ -1106,8 +1109,8 @@ export function ExamRoomClient() {
               }}
               className={`flex min-h-[44px] items-center justify-center gap-1 rounded border px-2 text-xs font-medium cursor-pointer ${
                 currentDraft.flagged
-                  ? "border-[#B45309] bg-[#FEF3C7] text-[#B45309]"
-                  : "border-[#E4DDD0] bg-[#FAF7F2] text-[#1A1918]"
+                  ? "border-status-warn bg-status-warn-tint text-status-warn"
+                  : "border-paper-rule bg-paper-canvas text-ink-primary"
               }`}
             >
               <Flag className="h-3.5 w-3.5 shrink-0" />
@@ -1116,7 +1119,7 @@ export function ExamRoomClient() {
             <button
               type="button"
               onClick={() => setMobileOmrOpen(true)}
-              className="font-mono-num flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-2 text-xs font-semibold text-[#0F3D3E] cursor-pointer"
+              className="font-mono-num flex min-h-[44px] items-center justify-center gap-1 rounded border border-accent-teal/30 bg-accent-teal-tint px-2 text-xs font-semibold text-accent-teal cursor-pointer"
             >
               <ListChecks className="h-3.5 w-3.5 shrink-0" />
               <span>
@@ -1127,7 +1130,7 @@ export function ExamRoomClient() {
               type="button"
               disabled={currentIdx === exam.questions.length - 1}
               onClick={() => navigateTo(currentIdx + 1)}
-              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-[#0F3D3E] bg-[#0F3D3E] px-2 text-xs font-medium text-[#FFFDF9] disabled:opacity-40 cursor-pointer"
+              className="flex min-h-[44px] items-center justify-center gap-1 rounded border border-accent-teal bg-accent-teal px-2 text-xs font-medium text-on-accent disabled:opacity-40 cursor-pointer"
             >
               <span>Sau</span>
               <ChevronRight className="h-4 w-4 shrink-0" />
@@ -1177,9 +1180,9 @@ export function ExamRoomClient() {
         }
       >
         <div className="space-y-3">
-          <p className="text-sm text-[#1A1918]">
+          <p className="text-sm text-ink-primary">
             Bạn đã trả lời{" "}
-            <strong className="font-mono-num text-[#0F3D3E]">
+            <strong className="font-mono-num text-accent-teal">
               {answeredCount}/{exam.questions.length}
             </strong>{" "}
             câu hỏi.
@@ -1188,7 +1191,7 @@ export function ExamRoomClient() {
               : " Bạn đã hoàn thành tất cả câu hỏi."}
           </p>
           {submitError ? (
-            <div className="rounded border border-[#B9382C] bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+            <div className="rounded border border-accent-red bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
               {submitError}
             </div>
           ) : null}

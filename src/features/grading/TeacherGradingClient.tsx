@@ -263,16 +263,16 @@ export function TeacherGradingClient() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-paper-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
             href={subs?.class ? `/teacher/classes/${subs.class.id}` : "/teacher/grading"}
-            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] transition-colors duration-150 hover:text-[#0F3D3E]"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:text-accent-teal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             {subs?.class ? `Quay lại lớp ${subs.class.name}` : "Quay lại danh sách chấm bài"}
           </Link>
-          <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
             {stats.assignmentTitle}
           </h1>
           <div className="mt-2 flex gap-4 text-sm">
@@ -281,8 +281,8 @@ export function TeacherGradingClient() {
               onClick={() => setTab("stats")}
               className={`relative pb-1.5 font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "stats"
-                  ? "text-[#0F3D3E]"
-                  : "text-[#57534E] hover:text-[#1A1918]"
+                  ? "text-accent-teal"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               Thống kê & Kết quả
@@ -290,7 +290,7 @@ export function TeacherGradingClient() {
                 <m.span
                   layoutId="grading-tab-indicator"
                   transition={TAB_SPRING}
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[#0F3D3E]"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-teal"
                 />
               ) : null}
             </button>
@@ -299,8 +299,8 @@ export function TeacherGradingClient() {
               onClick={() => setTab("grade")}
               className={`relative pb-1.5 font-medium transition-colors duration-150 cursor-pointer ${
                 tab === "grade"
-                  ? "text-[#B9382C]"
-                  : "text-[#57534E] hover:text-[#1A1918]"
+                  ? "text-accent-red"
+                  : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
               Chấm bài tự luận
@@ -308,7 +308,7 @@ export function TeacherGradingClient() {
                 <m.span
                   layoutId="grading-tab-indicator"
                   transition={TAB_SPRING}
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[#B9382C]"
+                  className="absolute inset-x-0 bottom-0 h-0.5 bg-accent-red"
                 />
               ) : null}
             </button>
@@ -324,41 +324,41 @@ export function TeacherGradingClient() {
       </div>
 
       {/* 4 chỉ số thống kê */}
-      <div className="grid grid-cols-2 divide-y divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FFFDF9] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-paper-rule rounded border border-paper-rule bg-paper-sheet sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         <div className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
             Điểm trung bình
           </p>
-          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-[#1A1918]">
+          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-ink-primary">
             {stats.average.toFixed(2)}{" "}
-            <span className="text-sm font-normal text-[#57534E]">/ {maxPoints}</span>
+            <span className="text-sm font-normal text-ink-secondary">/ {maxPoints}</span>
           </p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
             Cao / Thấp nhất
           </p>
-          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-[#1A1918]">
+          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-ink-primary">
             {stats.highest.toFixed(2)}{" "}
-            <span className="text-sm font-normal text-[#57534E]">/ {stats.lowest.toFixed(2)}</span>
+            <span className="text-sm font-normal text-ink-secondary">/ {stats.lowest.toFixed(2)}</span>
           </p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
             Thí sinh đã nộp
           </p>
-          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-[#0F3D3E]">
+          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-accent-teal">
             {stats.totalStudents > 0
               ? `${uniqueSubmitted}/${stats.totalStudents}`
               : uniqueSubmitted}
           </p>
-          <p className="font-mono-num text-[11px] text-[#57534E]">{totalAttempts} lượt làm bài</p>
+          <p className="font-mono-num text-[11px] text-ink-secondary">{totalAttempts} lượt làm bài</p>
         </div>
         <div className="p-4">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
             Tỉ lệ đạt (≥ 50%)
           </p>
-          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-[#2D6A4F]">
+          <p className="font-mono-num mt-1.5 text-2xl font-semibold text-status-save">
             {stats.passRate ?? 0}%
           </p>
         </div>
@@ -376,38 +376,57 @@ export function TeacherGradingClient() {
           >
             {/* 1. Phân bố điểm & Sinh viên chưa nộp */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
-                <h2 className="mb-4 font-editorial text-lg font-semibold text-[#1A1918]">
+              <div className="rounded border border-paper-rule bg-paper-sheet p-5">
+                <h2 className="mb-4 font-editorial text-lg font-semibold text-ink-primary">
                   Phân bố điểm các lượt làm
                 </h2>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={stats.distribution}>
-                      <XAxis dataKey="label" tick={{ fill: "#57534E", fontSize: 12 }} />
-                      <YAxis allowDecimals={false} tick={{ fill: "#57534E", fontSize: 12 }} />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#0F3D3E" radius={[4, 4, 0, 0]} />
+                      <XAxis
+                        dataKey="label"
+                        tick={{ fill: "var(--ink-secondary)", fontSize: 12 }}
+                        axisLine={{ stroke: "var(--paper-rule)" }}
+                        tickLine={{ stroke: "var(--paper-rule)" }}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: "var(--ink-secondary)", fontSize: 12 }}
+                        axisLine={{ stroke: "var(--paper-rule)" }}
+                        tickLine={{ stroke: "var(--paper-rule)" }}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "var(--paper-stone)", opacity: 0.6 }}
+                        contentStyle={{
+                          backgroundColor: "var(--paper-sheet)",
+                          borderColor: "var(--paper-rule)",
+                          color: "var(--ink-primary)",
+                          borderRadius: 4,
+                        }}
+                        labelStyle={{ color: "var(--ink-secondary)", fontSize: 12 }}
+                      />
+                      <Bar dataKey="count" fill="var(--accent-teal)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
-                <h2 className="mb-4 font-editorial text-lg font-semibold text-[#1A1918]">
+              <div className="rounded border border-paper-rule bg-paper-sheet p-5">
+                <h2 className="mb-4 font-editorial text-lg font-semibold text-ink-primary">
                   Sinh viên trong lớp chưa nộp ({stats.missingStudents.length})
                 </h2>
                 {stats.totalStudents === 0 ? (
-                  <p className="text-sm text-[#57534E]">
+                  <p className="text-sm text-ink-secondary">
                     Bài thi này được mở qua link công khai (không gắn danh sách lớp cố định).
                   </p>
                 ) : stats.missingStudents.length === 0 ? (
-                  <p className="text-sm text-[#2D6A4F]">Tất cả sinh viên trong lớp đã nộp bài.</p>
+                  <p className="text-sm text-status-save">Tất cả sinh viên trong lớp đã nộp bài.</p>
                 ) : (
-                  <ul className="max-h-64 divide-y divide-[#E4DDD0] overflow-y-auto text-sm">
+                  <ul className="max-h-64 divide-y divide-paper-rule overflow-y-auto text-sm">
                     {stats.missingStudents.map((s) => (
                       <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2.5">
-                        <span className="font-medium text-[#1A1918]">{s.name}</span>
-                        <span className="text-xs text-[#57534E]">{s.email}</span>
+                        <span className="font-medium text-ink-primary">{s.name}</span>
+                        <span className="text-xs text-ink-secondary">{s.email}</span>
                       </li>
                     ))}
                   </ul>
@@ -419,21 +438,21 @@ export function TeacherGradingClient() {
             <section className="space-y-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[#0F3D3E]" />
-                  <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+                  <Users className="h-4 w-4 text-accent-teal" />
+                  <h2 className="font-editorial text-xl font-semibold text-ink-primary">
                     Chi tiết theo từng sinh viên ({uniqueSubmitted})
                   </h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 sm:w-56 sm:flex-none">
-                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[#8C857B]" />
+                    <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" />
                     <input
                       type="text"
                       value={studentQuery}
                       onChange={(e) => setStudentQuery(e.target.value)}
                       placeholder="Tìm tên hoặc email..."
-                      className="h-9 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] pl-8 pr-3 text-xs text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+                      className="h-9 w-full rounded border border-paper-rule bg-paper-sheet pl-8 pr-3 text-xs text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
                     />
                   </div>
                   <select
@@ -441,7 +460,7 @@ export function TeacherGradingClient() {
                     onChange={(e) =>
                       setStudentFilter(e.target.value as "all" | "submitted" | "missing" | "below50")
                     }
-                    className="h-9 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs text-[#1A1918]"
+                    className="h-9 rounded border border-paper-rule bg-paper-sheet px-2.5 text-xs text-ink-primary"
                   >
                     <option value="all">Tất cả</option>
                     <option value="submitted">Đã nộp ({uniqueSubmitted})</option>
@@ -455,7 +474,7 @@ export function TeacherGradingClient() {
                     onChange={(e) =>
                       setStudentSort(e.target.value as "best" | "lowest" | "attempts")
                     }
-                    className="h-9 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs text-[#1A1918]"
+                    className="h-9 rounded border border-paper-rule bg-paper-sheet px-2.5 text-xs text-ink-primary"
                   >
                     <option value="best">Điểm cao nhất</option>
                     <option value="lowest">Điểm thấp nhất</option>
@@ -465,7 +484,7 @@ export function TeacherGradingClient() {
               </div>
 
               {filteredSubmitted.length === 0 && filteredMissing.length === 0 ? (
-                <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-center text-sm text-[#57534E]">
+                <div className="rounded border border-paper-rule bg-paper-sheet p-6 text-center text-sm text-ink-secondary">
                   Không có dữ liệu sinh viên phù hợp bộ lọc.
                 </div>
               ) : (
@@ -475,79 +494,79 @@ export function TeacherGradingClient() {
                     return (
                       <div
                         key={s.studentId}
-                        className="overflow-hidden rounded border border-[#E4DDD0] bg-[#FFFDF9]"
+                        className="overflow-hidden rounded border border-paper-rule bg-paper-sheet"
                       >
                         <button
                           type="button"
                           onClick={() =>
                             setExpandedStudentId(expanded ? null : s.studentId)
                           }
-                          className="flex w-full flex-col gap-2 p-4 text-left transition-colors hover:bg-[#FAF7F2]/70 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
+                          className="flex w-full flex-col gap-2 p-4 text-left transition-colors hover:bg-paper-canvas/70 cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-semibold text-[#1A1918]">{s.name}</span>
+                              <span className="font-semibold text-ink-primary">{s.name}</span>
                               {s.isGuest ? (
-                                <span className="rounded bg-[#F2ECE1] px-1.5 py-0.5 text-[10px] font-medium text-[#57534E]">
+                                <span className="rounded bg-paper-stone px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary">
                                   Khách
                                 </span>
                               ) : null}
                             </div>
                             {!s.isGuest ? (
-                              <p className="truncate text-xs text-[#57534E]">{s.email}</p>
+                              <p className="truncate text-xs text-ink-secondary">{s.email}</p>
                             ) : null}
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                            <span className="font-mono-num text-[#57534E]">
+                            <span className="font-mono-num text-ink-secondary">
                               {s.attemptCount} lượt
                             </span>
-                            <span className="font-mono-num text-[#57534E]">
+                            <span className="font-mono-num text-ink-secondary">
                               Cao nhất:{" "}
-                              <strong className="text-[#0F3D3E]">
+                              <strong className="text-accent-teal">
                                 {s.bestScore.toFixed(2)}đ
                               </strong>
                             </span>
-                            <span className="font-mono-num text-[#57534E]">
+                            <span className="font-mono-num text-ink-secondary">
                               Gần nhất: {s.latestScore.toFixed(2)}đ
                             </span>
-                            <span className="font-mono-num hidden text-[#57534E] sm:inline">
+                            <span className="font-mono-num hidden text-ink-secondary sm:inline">
                               TB: {s.averageScore.toFixed(2)}đ
                             </span>
-                            <span className="font-mono-num inline-flex items-center gap-1 text-[#57534E]">
+                            <span className="font-mono-num inline-flex items-center gap-1 text-ink-secondary">
                               <Clock className="h-3.5 w-3.5" />
                               {formatDurationShort(s.avgDurationSeconds)}
                             </span>
                             {expanded ? (
-                              <ChevronUp className="h-4 w-4 text-[#0F3D3E]" />
+                              <ChevronUp className="h-4 w-4 text-accent-teal" />
                             ) : (
-                              <ChevronDown className="h-4 w-4 text-[#57534E]" />
+                              <ChevronDown className="h-4 w-4 text-ink-secondary" />
                             )}
                           </div>
                         </button>
 
                         {expanded ? (
-                          <div className="border-t border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3 space-y-2">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+                          <div className="border-t border-paper-rule bg-paper-canvas px-4 py-3 space-y-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
                               Chi tiết các lần làm bài ({s.attempts.length})
                             </p>
                             <div className="space-y-2">
                               {s.attempts.map((at) => (
                                 <div
                                   key={at.id}
-                                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 py-2 text-xs"
+                                  className="flex flex-wrap items-center justify-between gap-2 rounded border border-paper-rule bg-paper-sheet px-3 py-2 text-xs"
                                 >
                                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <span className="font-mono-num font-semibold text-[#1A1918]">
+                                    <span className="font-mono-num font-semibold text-ink-primary">
                                       Lần #{at.attemptNumber}
                                     </span>
-                                    <span className="font-mono-num font-bold text-[#0F3D3E]">
+                                    <span className="font-mono-num font-bold text-accent-teal">
                                       {at.totalScore.toFixed(2)} / {maxPoints.toFixed(2)}đ
                                     </span>
-                                    <span className="font-mono-num text-[#57534E]">
+                                    <span className="font-mono-num text-ink-secondary">
                                       {formatDurationShort(at.durationSeconds)}
                                     </span>
-                                    <span className="text-[#57534E]">
+                                    <span className="text-ink-secondary">
                                       {at.submittedAt
                                         ? new Date(at.submittedAt).toLocaleString("vi-VN")
                                         : "—"}
@@ -555,7 +574,7 @@ export function TeacherGradingClient() {
                                   </div>
                                   <Link
                                     href={`/student/results/${at.id}`}
-                                    className="inline-flex items-center gap-1 font-medium text-[#0F3D3E] hover:underline"
+                                    className="inline-flex items-center gap-1 font-medium text-accent-teal hover:underline"
                                   >
                                     Xem bài làm
                                     <ExternalLink className="h-3 w-3" />
@@ -572,13 +591,13 @@ export function TeacherGradingClient() {
                   {filteredMissing.map((mStudent) => (
                     <div
                       key={mStudent.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FAF7F2]/60 px-4 py-3 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-paper-rule bg-paper-canvas/60 px-4 py-3 text-sm"
                     >
                       <div>
-                        <p className="font-medium text-[#1A1918]">{mStudent.name}</p>
-                        <p className="text-xs text-[#57534E]">{mStudent.email}</p>
+                        <p className="font-medium text-ink-primary">{mStudent.name}</p>
+                        <p className="text-xs text-ink-secondary">{mStudent.email}</p>
                       </div>
-                      <span className="rounded bg-[#FDF0EE] px-2 py-0.5 text-xs font-medium text-[#B9382C]">
+                      <span className="rounded bg-accent-red-tint px-2 py-0.5 text-xs font-medium text-accent-red">
                         Chưa nộp bài
                       </span>
                     </div>
@@ -591,17 +610,17 @@ export function TeacherGradingClient() {
             {sortedQuestions.length > 0 ? (
               <section className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+                  <h2 className="font-editorial text-xl font-semibold text-ink-primary">
                     Phân tích theo câu hỏi ({sortedQuestions.length} câu trắc nghiệm)
                   </h2>
-                  <div className="inline-flex rounded border border-[#E4DDD0] bg-[#F2ECE1] p-0.5 text-xs">
+                  <div className="inline-flex rounded border border-paper-rule bg-paper-stone p-0.5 text-xs">
                     <button
                       type="button"
                       onClick={() => setQuestionSort("hardest")}
                       className={`rounded px-2.5 py-1 font-medium cursor-pointer ${
                         questionSort === "hardest"
-                          ? "bg-[#FFFDF9] text-[#0F3D3E]"
-                          : "text-[#57534E]"
+                          ? "bg-paper-sheet text-accent-teal"
+                          : "text-ink-secondary"
                       }`}
                     >
                       Sai nhiều nhất
@@ -611,8 +630,8 @@ export function TeacherGradingClient() {
                       onClick={() => setQuestionSort("order")}
                       className={`rounded px-2.5 py-1 font-medium cursor-pointer ${
                         questionSort === "order"
-                          ? "bg-[#FFFDF9] text-[#0F3D3E]"
-                          : "text-[#57534E]"
+                          ? "bg-paper-sheet text-accent-teal"
+                          : "text-ink-secondary"
                       }`}
                     >
                       Thứ tự đề
@@ -624,28 +643,28 @@ export function TeacherGradingClient() {
                   {sortedQuestions.map((q) => {
                     const barColor =
                       q.correctRate >= 70
-                        ? "bg-[#2D6A4F]"
+                        ? "bg-status-save"
                         : q.correctRate >= 40
-                          ? "bg-[#B45309]"
-                          : "bg-[#B9382C]";
+                          ? "bg-status-warn"
+                          : "bg-accent-red";
                     return (
                       <div
                         key={q.questionId}
-                        className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-2"
+                        className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono-num text-xs font-semibold text-[#0F3D3E]">
+                          <span className="font-mono-num text-xs font-semibold text-accent-teal">
                             Câu {q.orderIndex + 1} ({q.points}đ)
                           </span>
                           <div className="font-mono-num flex flex-wrap items-center gap-3 text-xs">
-                            <span className="text-[#2D6A4F]">Đúng: {q.correctCount}</span>
-                            <span className="text-[#B9382C]">Sai: {q.incorrectCount}</span>
-                            <span className="text-[#57534E]">Trống: {q.unansweredCount}</span>
-                            <span className="font-bold text-[#1A1918]">{q.correctRate}% đúng</span>
+                            <span className="text-status-save">Đúng: {q.correctCount}</span>
+                            <span className="text-accent-red">Sai: {q.incorrectCount}</span>
+                            <span className="text-ink-secondary">Trống: {q.unansweredCount}</span>
+                            <span className="font-bold text-ink-primary">{q.correctRate}% đúng</span>
                           </div>
                         </div>
-                        <p className="text-sm text-[#1A1918]">{q.contentPreview}</p>
-                        <div className="h-1.5 w-full overflow-hidden rounded bg-[#F2ECE1]">
+                        <p className="text-sm text-ink-primary">{q.contentPreview}</p>
+                        <div className="h-1.5 w-full overflow-hidden rounded bg-paper-stone">
                           <div
                             className={`h-full ${barColor} transition-[width] duration-300`}
                             style={{ width: `${q.correctRate}%` }}
@@ -679,11 +698,11 @@ export function TeacherGradingClient() {
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-[#57534E]">Bài làm của:</span>
+                <span className="text-ink-secondary">Bài làm của:</span>
                 <select
                   value={attemptIdx}
                   onChange={(e) => setAttemptIdx(Number(e.target.value))}
-                  className="h-9 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm font-medium text-[#1A1918]"
+                  className="h-9 rounded border border-paper-rule bg-paper-sheet px-3 text-sm font-medium text-ink-primary"
                 >
                   {subs.attempts.map((a, idx) => (
                     <option key={a.id} value={idx}>
@@ -705,19 +724,19 @@ export function TeacherGradingClient() {
                   className="grid grid-cols-1 gap-6 lg:grid-cols-12"
                 >
                   {/* Cột trái: Tờ giấy thi có lề dọc đỏ nhạt */}
-                  <div className="lg:col-span-7 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6">
+                  <div className="lg:col-span-7 rounded border border-paper-rule bg-paper-sheet p-6">
                     <div className="paper-margin-line pl-5 space-y-4">
-                      <div className="border-b border-[#E4DDD0] pb-3">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                      <div className="border-b border-paper-rule pb-3">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                           Đề bài tự luận ({activeEssayQ.points} điểm)
                         </span>
                         <MathContent html={activeEssayQ.contentHtml} className="mt-2 text-sm" />
                       </div>
                       <div>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                           Bài làm của {activeAttempt.student.name}
                         </span>
-                        <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#1A1918]">
+                        <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-primary">
                           {activeAttempt.answers.find(
                             (a) => a.revisionQuestionId === activeEssayQ.id
                           )?.essayText || "(Học sinh bỏ trống câu này)"}
@@ -729,15 +748,15 @@ export function TeacherGradingClient() {
                   {/* Cột phải: Khung chấm bút đỏ */}
                   <form
                     onSubmit={handleSaveGrade}
-                    className="lg:col-span-5 lg:sticky lg:top-6 lg:self-start rounded border border-[#B9382C]/50 bg-[#FFFDF9] p-6 space-y-4"
+                    className="lg:col-span-5 lg:sticky lg:top-6 lg:self-start rounded border border-accent-red/50 bg-paper-sheet p-6 space-y-4"
                   >
-                    <div className="flex items-center gap-2 text-[#B9382C]">
+                    <div className="flex items-center gap-2 text-accent-red">
                       <PenLine className="h-4 w-4" />
                       <h2 className="font-editorial text-lg font-semibold">Chấm bút đỏ</h2>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1A1918]">
+                      <label className="mb-1 block text-xs font-medium text-ink-primary">
                         Điểm (tối đa {activeEssayQ.points})
                       </label>
                       <div className="flex items-baseline gap-2">
@@ -749,16 +768,16 @@ export function TeacherGradingClient() {
                           value={scoreInput}
                           onChange={(e) => setScoreInput(e.target.value)}
                           required
-                          className="font-mono-num h-12 w-32 rounded border border-[#B9382C]/50 bg-[#FDF0EE] px-3 text-xl font-bold text-[#B9382C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9382C]"
+                          className="font-mono-num h-12 w-32 rounded border border-accent-red/50 bg-accent-red-tint px-3 text-xl font-bold text-accent-red focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-red"
                         />
-                        <span className="font-mono-num text-sm text-[#57534E]">
+                        <span className="font-mono-num text-sm text-ink-secondary">
                           / {activeEssayQ.points.toFixed(2)}
                         </span>
                       </div>
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1A1918]">
+                      <label className="mb-1 block text-xs font-medium text-ink-primary">
                         Lời phê của giảng viên
                       </label>
                       <textarea
@@ -766,7 +785,7 @@ export function TeacherGradingClient() {
                         value={feedbackInput}
                         onChange={(e) => setFeedbackInput(e.target.value)}
                         placeholder="Ghi nhận xét chi tiết cho bài làm..."
-                        className="w-full rounded border border-[#E4DDD0] bg-[#FDF0EE]/60 p-3 text-sm text-[#B9382C] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B9382C]"
+                        className="w-full rounded border border-paper-rule bg-accent-red-tint/60 p-3 text-sm text-accent-red placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-red"
                       />
                     </div>
 
@@ -778,7 +797,7 @@ export function TeacherGradingClient() {
                           animate={{ opacity: 1, scale: 1 }}
                           exit={{ opacity: 0 }}
                           transition={FAST_TRANSITION}
-                          className="text-xs font-medium text-[#2D6A4F]"
+                          className="text-xs font-medium text-status-save"
                         >
                           {saveMsg}
                         </m.p>

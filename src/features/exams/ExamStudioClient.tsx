@@ -333,26 +333,26 @@ function ExamStudioInner() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-paper-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
             href="/teacher/exams"
-            className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#0F3D3E]"
+            className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent-teal"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Quay lại Kho đề thi
           </Link>
-          <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
             {editExamId ? "Chỉnh sửa Đề thi nháp" : "Studio Soạn Đề Thi"}
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Hỗ trợ nhập từ file Word (.docx), tự soạn nhanh bằng văn bản, hoặc soạn trực quan trên giấy thi.
           </p>
         </div>
       </div>
 
       {/* 3 Mode Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E4DDD0] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-paper-rule pb-3">
         {(
           [
             { id: "visual", label: "Soạn trực quan", icon: PenLine },
@@ -369,8 +369,8 @@ function ExamStudioInner() {
               onClick={() => handleSwitchMode(tab.id)}
               className={`inline-flex items-center gap-2 rounded border px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
                 active
-                  ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                  : "border-[#E4DDD0] bg-[#FFFDF9] text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#1A1918]"
+                  ? "border-accent-teal bg-accent-teal text-on-accent"
+                  : "border-paper-rule bg-paper-sheet text-ink-secondary hover:bg-paper-stone hover:text-ink-primary"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -381,14 +381,14 @@ function ExamStudioInner() {
       </div>
 
       {importBanner ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] px-4 py-2.5 text-xs text-[#0F3D3E]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded border border-accent-teal/30 bg-accent-teal-tint px-4 py-2.5 text-xs text-accent-teal">
           <span>{importBanner}</span>
           <div className="flex items-center gap-3">
             {invalidCount > 0 ? (
               <button
                 type="button"
                 onClick={jumpToNextWarning}
-                className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-2.5 py-1 font-semibold text-[#B9382C] hover:bg-[#B9382C] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+                className="rounded border border-accent-red/40 bg-accent-red-tint px-2.5 py-1 font-semibold text-accent-red hover:bg-accent-red hover:text-on-accent transition-colors cursor-pointer"
               >
                 Đi tới câu cần rà soát →
               </button>
@@ -405,7 +405,7 @@ function ExamStudioInner() {
       ) : null}
 
       {loadingEdit ? (
-        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+        <div className="rounded border border-paper-rule bg-paper-sheet p-8 text-center text-sm text-ink-secondary">
           Đang tải dữ liệu đề thi...
         </div>
       ) : mode === "docx" ? (
@@ -415,7 +415,7 @@ function ExamStudioInner() {
           {saveError ? (
             <div
               role="alert"
-              className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-4 py-2.5 text-xs text-[#B9382C]"
+              className="rounded border border-accent-red/40 bg-accent-red-tint px-4 py-2.5 text-xs text-accent-red"
             >
               {saveError}
             </div>
@@ -511,8 +511,8 @@ function ExamStudioInner() {
 
           {/* Right: Sticky Control & OMR Navigator */}
           <aside className="lg:col-span-4">
-            <div className="sticky top-6 flex max-h-[calc(100vh-3rem)] flex-col space-y-4 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5">
-              <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+            <div className="sticky top-6 flex max-h-[calc(100vh-3rem)] flex-col space-y-4 rounded border border-paper-rule bg-paper-sheet p-5">
+              <h2 className="font-editorial text-xl font-semibold text-ink-primary">
                 Cấu hình tờ đề thi
               </h2>
 
@@ -524,36 +524,36 @@ function ExamStudioInner() {
                 required
               />
 
-              <div className="space-y-2 border-y border-[#E4DDD0] py-3 text-sm">
+              <div className="space-y-2 border-y border-paper-rule py-3 text-sm">
                 <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-[#1A1918]">Trộn thứ tự câu hỏi</span>
+                  <span className="text-ink-primary">Trộn thứ tự câu hỏi</span>
                   <input
                     type="checkbox"
                     checked={shuffleQuestions}
                     onChange={(e) => setShuffleQuestions(e.target.checked)}
-                    className="h-4 w-4 accent-[#0F3D3E]"
+                    className="h-4 w-4 accent-accent-teal"
                   />
                 </label>
                 <label className="flex items-center justify-between cursor-pointer">
-                  <span className="text-[#1A1918]">Trộn thứ tự đáp án</span>
+                  <span className="text-ink-primary">Trộn thứ tự đáp án</span>
                   <input
                     type="checkbox"
                     checked={shuffleChoices}
                     onChange={(e) => setShuffleChoices(e.target.checked)}
-                    className="h-4 w-4 accent-[#0F3D3E]"
+                    className="h-4 w-4 accent-accent-teal"
                   />
                 </label>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#57534E]">
+                  <span className="text-xs font-medium text-ink-secondary">
                     Mục lục câu hỏi ({questions.length} câu)
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuickPointOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-accent-teal hover:underline cursor-pointer"
                   >
                     <Calculator className="h-3.5 w-3.5" />
                     Chia điểm nhanh
@@ -570,8 +570,8 @@ function ExamStudioInner() {
                         onClick={() => jumpToQuestion(q.clientId)}
                         className={`font-mono-num h-8 rounded border text-xs font-semibold transition-colors cursor-pointer ${
                           hasWarn
-                            ? "border-[#B9382C] bg-[#FDF0EE] text-[#B9382C]"
-                            : "border-[#0F3D3E]/40 bg-[#E6F0EF] text-[#0F3D3E] hover:bg-[#0F3D3E] hover:text-[#FFFDF9]"
+                            ? "border-accent-red bg-accent-red-tint text-accent-red"
+                            : "border-accent-teal/40 bg-accent-teal-tint text-accent-teal hover:bg-accent-teal hover:text-on-accent"
                         }`}
                       >
                         {idx + 1}
@@ -581,11 +581,11 @@ function ExamStudioInner() {
                 </div>
 
                 {invalidCount > 0 ? (
-                  <div className="mt-2 space-y-1.5 rounded border border-[#B9382C]/30 bg-[#FDF0EE] p-2.5">
+                  <div className="mt-2 space-y-1.5 rounded border border-accent-red/30 bg-accent-red-tint p-2.5">
                     <button
                       type="button"
                       onClick={jumpToNextWarning}
-                      className="w-full rounded bg-[#B9382C] px-2.5 py-1.5 text-xs font-semibold text-[#FFFDF9] hover:bg-[#992C22] transition-colors cursor-pointer"
+                      className="w-full rounded bg-accent-red px-2.5 py-1.5 text-xs font-semibold text-on-accent hover:bg-accent-red-hover transition-colors cursor-pointer"
                     >
                       Đi tới câu cần rà soát tiếp theo ({invalidCount})
                     </button>
@@ -594,7 +594,7 @@ function ExamStudioInner() {
                       onClick={() =>
                         setFilterMode((prev) => (prev === "warnings" ? "all" : "warnings"))
                       }
-                      className="w-full rounded border border-[#B9382C]/40 bg-[#FFFDF9] px-2.5 py-1 text-[11px] font-medium text-[#B9382C] hover:bg-[#FDF0EE] transition-colors cursor-pointer"
+                      className="w-full rounded border border-accent-red/40 bg-paper-sheet px-2.5 py-1 text-[11px] font-medium text-accent-red hover:bg-accent-red-tint transition-colors cursor-pointer"
                     >
                       {filterMode === "warnings" ? "Hiện tất cả câu hỏi" : "Chỉ xem câu lỗi"}
                     </button>
@@ -602,16 +602,16 @@ function ExamStudioInner() {
                 ) : null}
               </div>
 
-              <div className="flex items-center justify-between border-t border-[#E4DDD0] pt-3">
+              <div className="flex items-center justify-between border-t border-paper-rule pt-3">
                 <div>
-                  <p className="text-xs text-[#57534E]">Tổng điểm đề thi</p>
+                  <p className="text-xs text-ink-secondary">Tổng điểm đề thi</p>
                   {invalidCount > 0 ? (
-                    <p className="text-[11px] font-medium text-[#B9382C]">
+                    <p className="text-[11px] font-medium text-accent-red">
                       Còn {invalidCount} câu cần hoàn thiện
                     </p>
                   ) : null}
                 </div>
-                <span className="font-mono-num text-xl font-semibold text-[#0F3D3E]">
+                <span className="font-mono-num text-xl font-semibold text-accent-teal">
                   {totalPoints.toFixed(2)}
                 </span>
               </div>
@@ -619,7 +619,7 @@ function ExamStudioInner() {
               {saveError ? (
                 <div
                   role="alert"
-                  className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+                  className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red"
                 >
                   {saveError}
                 </div>
@@ -677,7 +677,7 @@ export function ExamStudioClient() {
   return (
     <React.Suspense
       fallback={
-        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+        <div className="rounded border border-paper-rule bg-paper-sheet p-8 text-center text-sm text-ink-secondary">
           Đang khởi tạo Studio soạn đề...
         </div>
       }

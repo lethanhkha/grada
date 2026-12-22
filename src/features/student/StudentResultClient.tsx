@@ -100,22 +100,22 @@ function outcomeBadge(outcome: QuestionOutcome): { label: string; cls: string } 
     case "correct":
       return {
         label: "Đúng",
-        cls: "border-[#2D6A4F]/30 bg-[#E8F3EC] text-[#2D6A4F]",
+        cls: "border-status-save/30 bg-status-save-tint text-status-save",
       };
     case "incorrect":
       return {
         label: "Sai",
-        cls: "border-[#B9382C]/30 bg-[#FDF0EE] text-[#B9382C]",
+        cls: "border-accent-red/30 bg-accent-red-tint text-accent-red",
       };
     case "pending_manual":
       return {
         label: "Chờ chấm",
-        cls: "border-[#B45309]/30 bg-[#FEF3C7] text-[#B45309]",
+        cls: "border-status-warn/30 bg-status-warn-tint text-status-warn",
       };
     case "unanswered":
       return {
         label: "Chưa trả lời",
-        cls: "border-[#E4DDD0] bg-[#F2ECE1] text-[#57534E]",
+        cls: "border-paper-rule bg-paper-stone text-ink-secondary",
       };
     default:
       return null;
@@ -241,38 +241,38 @@ export function StudentResultClient() {
   };
 
   const omrPanel = (
-    <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-4">
-      <div className="flex items-center justify-between text-xs font-semibold text-[#1A1918]">
+    <div className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-4">
+      <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
         <span>Bảng đáp án bài làm</span>
-        <span className="font-mono-num text-[#0F3D3E]">
+        <span className="font-mono-num text-accent-teal">
           {result.summary.totalQuestions} câu
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[#57534E]">
+      <div className="grid grid-cols-2 gap-1.5 text-[11px] text-ink-secondary">
         {result.canViewCorrectAnswers ? (
           <>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-[2px] bg-[#2D6A4F]" /> Đúng (
+              <span className="h-3 w-3 rounded-[2px] bg-status-save" /> Đúng (
               {result.summary.correctCount})
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-[2px] bg-[#B9382C]" /> Sai (
+              <span className="h-3 w-3 rounded-[2px] bg-accent-red" /> Sai (
               {result.summary.incorrectCount})
             </span>
           </>
         ) : (
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-[2px] bg-[#0F3D3E]" /> Đã chọn
+            <span className="h-3 w-3 rounded-[2px] bg-accent-teal" /> Đã chọn
           </span>
         )}
         <span className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[2px] bg-[#F2ECE1]" /> Chưa làm (
+          <span className="h-3 w-3 rounded-[2px] bg-paper-stone" /> Chưa làm (
           {result.summary.unansweredCount})
         </span>
         {result.summary.pendingManualCount > 0 ? (
           <span className="flex items-center gap-1.5">
-            <span className="h-3 w-3 rounded-[2px] border border-[#B45309] bg-[#FEF3C7]" /> Chờ
+            <span className="h-3 w-3 rounded-[2px] border border-status-warn bg-status-warn-tint" /> Chờ
             chấm ({result.summary.pendingManualCount})
           </span>
         ) : null}
@@ -280,15 +280,15 @@ export function StudentResultClient() {
 
       <div className="grid grid-cols-5 gap-2">
         {result.questions.map((q, idx) => {
-          let cls = "bg-[#F2ECE1] text-[#57534E] border border-transparent";
+          let cls = "bg-paper-stone text-ink-secondary border border-transparent";
           if (q.outcome === "correct") {
-            cls = "bg-[#2D6A4F] text-[#FFFDF9] border border-[#2D6A4F]";
+            cls = "bg-status-save text-on-accent border border-status-save";
           } else if (q.outcome === "incorrect") {
-            cls = "bg-[#B9382C] text-[#FFFDF9] border border-[#B9382C]";
+            cls = "bg-accent-red text-on-accent border border-accent-red";
           } else if (q.outcome === "pending_manual") {
-            cls = "bg-[#FEF3C7] text-[#B45309] border border-[#B45309]";
+            cls = "bg-status-warn-tint text-status-warn border border-status-warn";
           } else if (q.outcome === "hidden") {
-            cls = "bg-[#0F3D3E] text-[#FFFDF9] border border-[#0F3D3E]";
+            cls = "bg-accent-teal text-on-accent border border-accent-teal";
           }
 
           return (
@@ -343,7 +343,7 @@ export function StudentResultClient() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={result.isGuest ? "/" : "/student"}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#0F3D3E]"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent-teal"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {result.isGuest ? "Về trang chủ Grada" : "Quay lại trang học sinh"}
@@ -351,53 +351,53 @@ export function StudentResultClient() {
       </div>
 
       {/* Header tổng quan */}
-      <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 sm:p-6">
+      <div className="rounded border border-paper-rule bg-paper-sheet p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+            <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
               {result.className}
             </p>
-            <h1 className="font-editorial text-xl font-semibold text-[#1A1918] sm:text-2xl">
+            <h1 className="font-editorial text-xl font-semibold text-ink-primary sm:text-2xl">
               {result.assignmentTitle}
             </h1>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-secondary">
               <span className="inline-flex items-center gap-1">
-                <User className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <User className="h-3.5 w-3.5 text-accent-teal" />
                 {result.studentName}
               </span>
               <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                <Clock className="h-3.5 w-3.5 text-accent-teal" />
                 Thời gian làm: {formatDuration(result.durationSeconds)}
               </span>
               <span>
                 Trạng thái:{" "}
-                <strong className="font-medium text-[#1A1918]">
+                <strong className="font-medium text-ink-primary">
                   {result.status === "GRADED" ? "Đã hoàn tất chấm điểm" : "Đang chờ chấm tự luận"}
                 </strong>
               </span>
               {result.attemptNumber ? (
-                <span className="font-mono-num rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-semibold text-[#1A1918]">
+                <span className="font-mono-num rounded bg-paper-stone px-2 py-0.5 text-[11px] font-semibold text-ink-primary">
                   Lần làm #{result.attemptNumber}
                 </span>
               ) : null}
             </div>
           </div>
 
-          <div className="w-full border-t border-[#E4DDD0] pt-3 sm:w-auto sm:border-t-0 sm:pt-0 sm:text-right">
-            <p className="text-xs uppercase tracking-wider text-[#57534E]">Tổng điểm</p>
-            <p className="font-mono-num text-3xl font-bold text-[#0F3D3E]">
+          <div className="w-full border-t border-paper-rule pt-3 sm:w-auto sm:border-t-0 sm:pt-0 sm:text-right">
+            <p className="text-xs uppercase tracking-wider text-ink-secondary">Tổng điểm</p>
+            <p className="font-mono-num text-3xl font-bold text-accent-teal">
               {result.totalScore.toFixed(2)}{" "}
-              <span className="text-base font-normal text-[#57534E]">
+              <span className="text-base font-normal text-ink-secondary">
                 / {result.maxPoints.toFixed(2)}
               </span>
             </p>
-            <p className="font-mono-num text-xs text-[#57534E]">Đạt {scorePct}%</p>
+            <p className="font-mono-num text-xs text-ink-secondary">Đạt {scorePct}%</p>
           </div>
         </div>
 
         {(result.siblingAttempts?.length ?? 0) > 1 ? (
-          <div className="mt-4 border-t border-[#E4DDD0] pt-3">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+          <div className="mt-4 border-t border-paper-rule pt-3">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
               Chuyển nhanh giữa các lần làm ({result.siblingAttempts!.length} lượt)
             </p>
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
@@ -412,8 +412,8 @@ export function StudentResultClient() {
                     }}
                     className={`font-mono-num shrink-0 rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
                       isCurrent
-                        ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                        : "border-[#E4DDD0] bg-[#FAF7F2] text-[#1A1918] hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+                        ? "border-accent-teal bg-accent-teal text-on-accent"
+                        : "border-paper-rule bg-paper-canvas text-ink-primary hover:border-accent-teal hover:text-accent-teal"
                     }`}
                   >
                     Lần {sib.attemptNumber} · {sib.totalScore.toFixed(2)}đ
@@ -424,42 +424,42 @@ export function StudentResultClient() {
           </div>
         ) : null}
 
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#E4DDD0] pt-4 sm:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-paper-rule pt-4 sm:grid-cols-4">
           {result.canViewCorrectAnswers ? (
             <>
-              <div className="rounded border border-[#2D6A4F]/25 bg-[#E8F3EC]/60 px-3 py-2">
-                <p className="text-[11px] font-medium text-[#2D6A4F]">Câu đúng</p>
-                <p className="font-mono-num mt-0.5 text-lg font-bold text-[#2D6A4F]">
+              <div className="rounded border border-status-save/25 bg-status-save-tint/60 px-3 py-2">
+                <p className="text-[11px] font-medium text-status-save">Câu đúng</p>
+                <p className="font-mono-num mt-0.5 text-lg font-bold text-status-save">
                   {result.summary.correctCount}
                 </p>
               </div>
-              <div className="rounded border border-[#B9382C]/25 bg-[#FDF0EE]/60 px-3 py-2">
-                <p className="text-[11px] font-medium text-[#B9382C]">Câu sai</p>
-                <p className="font-mono-num mt-0.5 text-lg font-bold text-[#B9382C]">
+              <div className="rounded border border-accent-red/25 bg-accent-red-tint/60 px-3 py-2">
+                <p className="text-[11px] font-medium text-accent-red">Câu sai</p>
+                <p className="font-mono-num mt-0.5 text-lg font-bold text-accent-red">
                   {result.summary.incorrectCount}
                 </p>
               </div>
             </>
           ) : (
-            <div className="rounded border border-[#0F3D3E]/25 bg-[#E6F0EF]/60 px-3 py-2">
-              <p className="text-[11px] font-medium text-[#0F3D3E]">Đã trả lời</p>
-              <p className="font-mono-num mt-0.5 text-lg font-bold text-[#0F3D3E]">
+            <div className="rounded border border-accent-teal/25 bg-accent-teal-tint/60 px-3 py-2">
+              <p className="text-[11px] font-medium text-accent-teal">Đã trả lời</p>
+              <p className="font-mono-num mt-0.5 text-lg font-bold text-accent-teal">
                 {result.summary.totalQuestions - result.summary.unansweredCount}
               </p>
             </div>
           )}
 
-          <div className="rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-2">
-            <p className="text-[11px] font-medium text-[#57534E]">Chưa trả lời</p>
-            <p className="font-mono-num mt-0.5 text-lg font-bold text-[#1A1918]">
+          <div className="rounded border border-paper-rule bg-paper-canvas px-3 py-2">
+            <p className="text-[11px] font-medium text-ink-secondary">Chưa trả lời</p>
+            <p className="font-mono-num mt-0.5 text-lg font-bold text-ink-primary">
               {result.summary.unansweredCount}
             </p>
           </div>
 
           {result.summary.pendingManualCount > 0 ? (
-            <div className="rounded border border-[#B45309]/25 bg-[#FEF3C7]/60 px-3 py-2">
-              <p className="text-[11px] font-medium text-[#B45309]">Chờ chấm tự luận</p>
-              <p className="font-mono-num mt-0.5 text-lg font-bold text-[#B45309]">
+            <div className="rounded border border-status-warn/25 bg-status-warn-tint/60 px-3 py-2">
+              <p className="text-[11px] font-medium text-status-warn">Chờ chấm tự luận</p>
+              <p className="font-mono-num mt-0.5 text-lg font-bold text-status-warn">
                 {result.summary.pendingManualCount}
               </p>
             </div>
@@ -467,7 +467,7 @@ export function StudentResultClient() {
         </div>
 
         {/* Hành động chính sau khi nộp bài */}
-        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#E4DDD0] pt-4">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-paper-rule pt-4">
           <Button
             type="button"
             onClick={() => setShowAnswers((v) => !v)}
@@ -501,7 +501,7 @@ export function StudentResultClient() {
         </div>
 
         {retryError ? (
-          <div className="mt-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+          <div className="mt-3 rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
             {retryError}
           </div>
         ) : null}
@@ -510,7 +510,7 @@ export function StudentResultClient() {
       {showAnswers ? (
         <>
           {!result.canViewCorrectAnswers ? (
-            <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] px-4 py-3 text-sm text-[#57534E]">
+            <div className="rounded border border-paper-rule bg-paper-stone px-4 py-3 text-sm text-ink-secondary">
               Giảng viên đã thiết lập ẩn đáp án chi tiết cho bài thi này (hoặc chỉ hiện sau khi đóng
               hạn nộp). Các phương án bạn đã chọn vẫn được hiển thị bên dưới.
             </div>
@@ -527,38 +527,38 @@ export function StudentResultClient() {
                     { active: string; inactive: string; countActive: string; countInactive: string }
                   > = {
                     all: {
-                      active: "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]",
-                      inactive: "border-[#CFC6B6] bg-[#FFFDF9] text-[#1A1918] hover:bg-[#F2ECE1]",
-                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
-                      countInactive: "bg-[#F2ECE1] text-[#1A1918]",
+                      active: "border-accent-teal bg-accent-teal text-on-accent",
+                      inactive: "border-paper-strong bg-paper-sheet text-ink-primary hover:bg-paper-stone",
+                      countActive: "bg-paper-sheet/20 text-on-accent",
+                      countInactive: "bg-paper-stone text-ink-primary",
                     },
                     correct: {
-                      active: "border-[#2D6A4F] bg-[#2D6A4F] text-[#FFFDF9]",
+                      active: "border-status-save bg-status-save text-on-accent",
                       inactive:
-                        "border-[#2D6A4F]/40 bg-[#E8F3EC] text-[#2D6A4F] hover:bg-[#2D6A4F]/15",
-                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
-                      countInactive: "bg-[#2D6A4F]/15 text-[#2D6A4F]",
+                        "border-status-save/40 bg-status-save-tint text-status-save hover:bg-status-save/15",
+                      countActive: "bg-paper-sheet/20 text-on-accent",
+                      countInactive: "bg-status-save/15 text-status-save",
                     },
                     incorrect: {
-                      active: "border-[#B9382C] bg-[#B9382C] text-[#FFFDF9]",
+                      active: "border-accent-red bg-accent-red text-on-accent",
                       inactive:
-                        "border-[#B9382C]/40 bg-[#FDF0EE] text-[#B9382C] hover:bg-[#B9382C]/15",
-                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
-                      countInactive: "bg-[#B9382C]/15 text-[#B9382C]",
+                        "border-accent-red/40 bg-accent-red-tint text-accent-red hover:bg-accent-red/15",
+                      countActive: "bg-paper-sheet/20 text-on-accent",
+                      countInactive: "bg-accent-red/15 text-accent-red",
                     },
                     unanswered: {
-                      active: "border-[#57534E] bg-[#57534E] text-[#FFFDF9]",
+                      active: "border-ink-secondary bg-ink-secondary text-on-accent",
                       inactive:
-                        "border-[#CFC6B6] bg-[#F2ECE1] text-[#57534E] hover:bg-[#E4DDD0]",
-                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
-                      countInactive: "bg-[#FFFDF9] text-[#57534E]",
+                        "border-paper-strong bg-paper-stone text-ink-secondary hover:bg-paper-rule",
+                      countActive: "bg-paper-sheet/20 text-on-accent",
+                      countInactive: "bg-paper-sheet text-ink-secondary",
                     },
                     pending_manual: {
-                      active: "border-[#B45309] bg-[#B45309] text-[#FFFDF9]",
+                      active: "border-status-warn bg-status-warn text-on-accent",
                       inactive:
-                        "border-[#B45309]/40 bg-[#FEF3C7] text-[#B45309] hover:bg-[#B45309]/15",
-                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
-                      countInactive: "bg-[#B45309]/15 text-[#B45309]",
+                        "border-status-warn/40 bg-status-warn-tint text-status-warn hover:bg-status-warn/15",
+                      countActive: "bg-paper-sheet/20 text-on-accent",
+                      countInactive: "bg-status-warn/15 text-status-warn",
                     },
                   };
                   const st = tabStyles[tab.id];
@@ -590,7 +590,7 @@ export function StudentResultClient() {
               </div>
 
           {filteredQuestions.length === 0 ? (
-            <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+            <div className="rounded border border-paper-rule bg-paper-sheet p-8 text-center text-sm text-ink-secondary">
               Không có câu hỏi nào thuộc bộ lọc này.
             </div>
           ) : (
@@ -600,14 +600,14 @@ export function StudentResultClient() {
                 <div
                   key={q.id}
                   id={`result-q-${q.displayIndex}`}
-                  className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-5 space-y-3"
+                  className="rounded border border-paper-rule bg-paper-sheet p-5 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper-rule pb-2.5 text-xs">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono-num font-semibold text-[#0F3D3E]">
+                      <span className="font-mono-num font-semibold text-accent-teal">
                         Câu {q.displayIndex + 1}
                       </span>
-                      <span className="rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-[11px] text-[#57534E]">
+                      <span className="rounded border border-paper-rule bg-paper-canvas px-2 py-0.5 text-[11px] text-ink-secondary">
                         {questionTypeLabel(q.type)}
                       </span>
                       {badge ? (
@@ -617,7 +617,7 @@ export function StudentResultClient() {
                       ) : null}
                     </div>
 
-                    <span className="font-mono-num text-[#57534E]">
+                    <span className="font-mono-num text-ink-secondary">
                       {q.earnedPoints !== null
                         ? `${q.earnedPoints.toFixed(2)} / ${q.points.toFixed(2)} điểm`
                         : `${q.points.toFixed(2)} điểm`}
@@ -628,11 +628,11 @@ export function StudentResultClient() {
 
                   {q.type === "ESSAY" ? (
                     <div className="space-y-3">
-                      <div className="paper-margin-line rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-sm">
+                      <div className="paper-margin-line rounded border border-paper-rule bg-paper-canvas p-3 text-sm">
                         {q.essayText || "(Chưa trả lời)"}
                       </div>
                       {q.manualScore !== null || q.feedback ? (
-                        <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-sm text-[#B9382C]">
+                        <div className="rounded border border-accent-red/40 bg-accent-red-tint p-3 text-sm text-accent-red">
                           <div className="flex items-center gap-1.5 font-semibold">
                             <PenLine className="h-3.5 w-3.5" />
                             <span>
@@ -650,28 +650,28 @@ export function StudentResultClient() {
                         const isCorrect = c.isCorrect === true;
                         const letter = String.fromCharCode(65 + cIdx);
 
-                        let rowCls = "border-[#E4DDD0] bg-[#FFFDF9]";
-                        let letterCls = "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E]";
+                        let rowCls = "border-paper-rule bg-paper-sheet";
+                        let letterCls = "border-paper-strong bg-paper-canvas text-ink-secondary";
                         let statusTag: { text: string; cls: string } | null = null;
 
                         if (result.canViewCorrectAnswers) {
                           if (chosen && isCorrect) {
-                            rowCls = "border-[#2D6A4F] bg-[#E8F3EC]";
-                            letterCls = "border-[#2D6A4F] bg-[#2D6A4F] text-[#FFFDF9]";
-                            statusTag = { text: "Bạn chọn · Đúng", cls: "text-[#2D6A4F]" };
+                            rowCls = "border-status-save bg-status-save-tint";
+                            letterCls = "border-status-save bg-status-save text-on-accent";
+                            statusTag = { text: "Bạn chọn · Đúng", cls: "text-status-save" };
                           } else if (chosen && !isCorrect) {
-                            rowCls = "border-[#B9382C] bg-[#FDF0EE]";
-                            letterCls = "border-[#B9382C] bg-[#B9382C] text-[#FFFDF9]";
-                            statusTag = { text: "Bạn chọn", cls: "text-[#B9382C]" };
+                            rowCls = "border-accent-red bg-accent-red-tint";
+                            letterCls = "border-accent-red bg-accent-red text-on-accent";
+                            statusTag = { text: "Bạn chọn", cls: "text-accent-red" };
                           } else if (!chosen && isCorrect) {
-                            rowCls = "border-dashed border-[#2D6A4F] bg-[#E8F3EC]/50";
-                            letterCls = "border-[#2D6A4F] bg-[#FFFDF9] text-[#2D6A4F]";
-                            statusTag = { text: "Đáp án đúng", cls: "text-[#2D6A4F]" };
+                            rowCls = "border-dashed border-status-save bg-status-save-tint/50";
+                            letterCls = "border-status-save bg-paper-sheet text-status-save";
+                            statusTag = { text: "Đáp án đúng", cls: "text-status-save" };
                           }
                         } else if (chosen) {
-                          rowCls = "border-[#0F3D3E] bg-[#E6F0EF]";
-                          letterCls = "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]";
-                          statusTag = { text: "Bạn chọn", cls: "text-[#0F3D3E]" };
+                          rowCls = "border-accent-teal bg-accent-teal-tint";
+                          letterCls = "border-accent-teal bg-accent-teal text-on-accent";
+                          statusTag = { text: "Bạn chọn", cls: "text-accent-teal" };
                         }
 
                         return (
@@ -699,9 +699,9 @@ export function StudentResultClient() {
                                   </span>
                                 ) : null}
                                 {result.canViewCorrectAnswers && isCorrect ? (
-                                  <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" />
+                                  <CheckCircle2 className="h-4 w-4 text-status-save" />
                                 ) : chosen && result.canViewCorrectAnswers && !isCorrect ? (
-                                  <XCircle className="h-4 w-4 text-[#B9382C]" />
+                                  <XCircle className="h-4 w-4 text-accent-red" />
                                 ) : null}
                               </div>
                             ) : null}
@@ -712,8 +712,8 @@ export function StudentResultClient() {
                   )}
 
                   {result.canViewCorrectAnswers && q.explanation ? (
-                    <div className="rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs text-[#57534E]">
-                      <strong className="text-[#1A1918]">Lời giải:</strong>{" "}
+                    <div className="rounded border border-paper-rule bg-paper-canvas p-3 text-xs text-ink-secondary">
+                      <strong className="text-ink-primary">Lời giải:</strong>{" "}
                       <MathContent html={q.explanation} className="mt-1" />
                     </div>
                   ) : null}
@@ -768,16 +768,16 @@ export function StudentResultClient() {
           </>
         }
       >
-        <div className="space-y-3 text-sm text-[#1A1918]">
+        <div className="space-y-3 text-sm text-ink-primary">
           <p>
             Bạn sắp bắt đầu một lượt làm bài mới cho đề{" "}
             <strong>{result.assignmentTitle}</strong> ({result.summary.totalQuestions} câu hỏi).
           </p>
-          <p className="text-xs text-[#57534E]">
+          <p className="text-xs text-ink-secondary">
             Đồng hồ đếm ngược sẽ bắt đầu tính ngay khi bạn bấm &ldquo;Bắt đầu làm bài ngay&rdquo;.
           </p>
           {retryError ? (
-            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+            <div className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
               {retryError}
             </div>
           ) : null}

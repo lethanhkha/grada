@@ -8,7 +8,7 @@ export function LoadingSkeleton({ rows = 4 }: { rows?: number }) {
         <div
           key={idx}
           style={{ animationDelay: `${Math.min(idx * 45, 180)}ms` }}
-          className="paper-shimmer h-14 w-full rounded border border-[#E4DDD0]"
+          className="paper-shimmer h-14 w-full rounded border border-paper-rule"
         />
       ))}
     </div>
@@ -25,12 +25,12 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="animate-paper-settle flex flex-col items-center justify-center rounded border border-[#E4DDD0] bg-[#FFFDF9] px-6 py-12 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-[#E4DDD0] bg-[#FAF7F2] text-[#57534E]">
+    <div className="animate-paper-settle flex flex-col items-center justify-center rounded border border-paper-rule bg-paper-sheet px-6 py-12 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-paper-rule bg-paper-canvas text-ink-secondary">
         <Inbox className="h-5 w-5" strokeWidth={1.75} />
       </div>
-      <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">{title}</h3>
-      <p className="mt-1 max-w-md text-sm text-[#57534E]">{description}</p>
+      <h3 className="font-editorial text-lg font-semibold text-ink-primary">{title}</h3>
+      <p className="mt-1 max-w-md text-sm text-ink-secondary">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
@@ -46,10 +46,10 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="animate-paper-settle flex flex-col items-center justify-center rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-6 py-8 text-center"
+      className="animate-paper-settle flex flex-col items-center justify-center rounded border border-accent-red/40 bg-accent-red-tint px-6 py-8 text-center"
     >
-      <AlertCircle className="mb-2 h-6 w-6 text-[#B9382C]" strokeWidth={1.75} />
-      <p className="text-sm font-medium text-[#1A1918]">{message}</p>
+      <AlertCircle className="mb-2 h-6 w-6 text-accent-red" strokeWidth={1.75} />
+      <p className="text-sm font-medium text-ink-primary">{message}</p>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry} className="mt-4">
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />

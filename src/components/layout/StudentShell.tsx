@@ -25,7 +25,7 @@ export function StudentShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
+    <div className="min-h-screen bg-paper-canvas">
       <StudentHeader
         studentName={studentName}
         studentEmail={studentEmail}

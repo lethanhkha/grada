@@ -130,9 +130,9 @@ export function QuickPointModal({
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-[#1A1918]">
+          <p className="text-sm text-ink-primary">
             Tổng điểm:{" "}
-            <strong className="font-mono-num text-base font-semibold text-[#0F3D3E]">
+            <strong className="font-mono-num text-base font-semibold text-accent-teal">
               {totalPreview.toFixed(2)}
             </strong>
           </p>
@@ -147,7 +147,7 @@ export function QuickPointModal({
         </div>
 
         {questions.length === 0 ? (
-          <p className="text-xs text-[#57534E]">Chưa có câu hỏi nào để chia điểm.</p>
+          <p className="text-xs text-ink-secondary">Chưa có câu hỏi nào để chia điểm.</p>
         ) : (
           <div className="space-y-2.5">
             {TYPE_META.filter((m) => typeCounts[m.type] > 0).map((m) => {
@@ -157,14 +157,14 @@ export function QuickPointModal({
               return (
                 <div
                   key={m.type}
-                  className="flex items-center justify-between gap-3 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3.5 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded border border-paper-rule bg-paper-canvas px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#1A1918]">
+                    <p className="text-sm font-medium text-ink-primary">
                       {m.label}{" "}
-                      <span className="font-mono-num text-xs text-[#57534E]">({count} Câu)</span>
+                      <span className="font-mono-num text-xs text-ink-secondary">({count} Câu)</span>
                     </p>
-                    <p className="font-mono-num text-[11px] text-[#57534E]">
+                    <p className="font-mono-num text-[11px] text-ink-secondary">
                       ≈ {perQ} điểm / câu
                     </p>
                   </div>
@@ -177,7 +177,7 @@ export function QuickPointModal({
                       setTargets((prev) => ({ ...prev, [m.type]: e.target.value }))
                     }
                     aria-label={m.label}
-                    className="font-mono-num h-9 w-24 shrink-0 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-2.5 text-center text-sm font-semibold text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+                    className="font-mono-num h-9 w-24 shrink-0 rounded border border-paper-strong bg-paper-sheet px-2.5 text-center text-sm font-semibold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
                   />
                 </div>
               );

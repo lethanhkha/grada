@@ -30,7 +30,7 @@ export default async function TeacherLayout({
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FAF7F2] lg:flex-row">
+    <div className="flex min-h-screen flex-col bg-paper-canvas lg:flex-row">
       <FixedTeacherSidebar
         teacherName={principal.name}
         teacherEmail={principal.email}

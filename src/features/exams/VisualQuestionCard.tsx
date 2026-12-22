@@ -199,18 +199,18 @@ export function VisualQuestionCard({
   return (
     <article
       id={`studio-q-${question.clientId}`}
-      className={`rounded border bg-[#FFFDF9] p-4 transition-all duration-200 sm:p-5 ${
+      className={`rounded border bg-paper-sheet p-4 transition-all duration-200 sm:p-5 ${
         highlighted
-          ? "border-[#B9382C] ring-2 ring-[#B9382C]/40"
+          ? "border-accent-red ring-2 ring-accent-red/40"
           : hasWarning
-            ? "border-[#B9382C]/60"
-            : "border-[#E4DDD0]"
+            ? "border-accent-red/60"
+            : "border-paper-rule"
       }`}
     >
       {/* Header */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-paper-rule pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono-num rounded bg-[#0F3D3E] px-2.5 py-1 text-xs font-semibold text-[#FFFDF9]">
+          <span className="font-mono-num rounded bg-accent-teal px-2.5 py-1 text-xs font-semibold text-on-accent">
             Câu {index + 1}
           </span>
 
@@ -218,7 +218,7 @@ export function VisualQuestionCard({
             value={question.type}
             onChange={(e) => handleTypeChange(e.target.value as DraftQuestionType)}
             aria-label="Loại câu hỏi"
-            className="h-8 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2.5 text-xs font-medium text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+            className="h-8 rounded border border-paper-rule bg-paper-canvas px-2.5 text-xs font-medium text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
           >
             <option value="SINGLE_CHOICE">1 đáp án</option>
             <option value="MULTIPLE_CHOICE">Nhiều đáp án</option>
@@ -227,7 +227,7 @@ export function VisualQuestionCard({
           </select>
 
           {showPoints ? (
-            <label className="flex items-center gap-1.5 text-xs text-[#57534E]">
+            <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
               <span>Điểm:</span>
               <input
                 type="number"
@@ -239,13 +239,13 @@ export function VisualQuestionCard({
                   const val = Number.parseFloat(e.target.value);
                   updateWithValidation({ points: Number.isFinite(val) ? val : 0.25 });
                 }}
-                className="font-mono-num h-8 w-16 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 text-right text-xs font-semibold text-[#1A1918]"
+                className="font-mono-num h-8 w-16 rounded border border-paper-rule bg-paper-canvas px-2 text-right text-xs font-semibold text-ink-primary"
               />
             </label>
           ) : null}
 
           {question.questionId ? (
-            <span className="rounded bg-[#E6F0EF] px-2 py-0.5 text-[11px] font-medium text-[#0F3D3E]">
+            <span className="rounded bg-accent-teal-tint px-2 py-0.5 text-[11px] font-medium text-accent-teal">
               Từ Ngân hàng
             </span>
           ) : null}
@@ -258,7 +258,7 @@ export function VisualQuestionCard({
               onClick={onMoveUp}
               disabled={index === 0}
               title="Di chuyển lên"
-              className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] disabled:opacity-30 cursor-pointer"
+              className="rounded p-1.5 text-ink-secondary hover:bg-paper-stone disabled:opacity-30 cursor-pointer"
             >
               <ArrowUp className="h-3.5 w-3.5" />
             </button>
@@ -269,7 +269,7 @@ export function VisualQuestionCard({
               onClick={onMoveDown}
               disabled={index === total - 1}
               title="Di chuyển xuống"
-              className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] disabled:opacity-30 cursor-pointer"
+              className="rounded p-1.5 text-ink-secondary hover:bg-paper-stone disabled:opacity-30 cursor-pointer"
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </button>
@@ -279,7 +279,7 @@ export function VisualQuestionCard({
               type="button"
               onClick={onDuplicate}
               title="Nhân bản câu hỏi"
-              className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] cursor-pointer"
+              className="rounded p-1.5 text-ink-secondary hover:bg-paper-stone cursor-pointer"
             >
               <Copy className="h-3.5 w-3.5" />
             </button>
@@ -289,7 +289,7 @@ export function VisualQuestionCard({
               type="button"
               onClick={onRemove}
               title="Xóa câu hỏi"
-              className="rounded p-1.5 text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C] cursor-pointer"
+              className="rounded p-1.5 text-ink-secondary hover:bg-accent-red-tint hover:text-accent-red cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -300,17 +300,17 @@ export function VisualQuestionCard({
       {showTopicAndDifficulty ? (
         <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#1A1918]">Chủ đề / Chương</label>
+            <label className="mb-1 block text-xs font-medium text-ink-primary">Chủ đề / Chương</label>
             <input
               type="text"
               value={question.topic}
               onChange={(e) => updateWithValidation({ topic: e.target.value })}
               placeholder="Ví dụ: Vật lý đại cương"
-              className="h-9 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-sm text-[#1A1918]"
+              className="h-9 w-full rounded border border-paper-rule bg-paper-canvas px-3 text-sm text-ink-primary"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[#1A1918]">Độ khó</label>
+            <label className="mb-1 block text-xs font-medium text-ink-primary">Độ khó</label>
             <select
               value={question.difficulty}
               onChange={(e) =>
@@ -318,7 +318,7 @@ export function VisualQuestionCard({
                   difficulty: e.target.value as DraftQuestion["difficulty"],
                 })
               }
-              className="h-9 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-sm text-[#1A1918]"
+              className="h-9 w-full rounded border border-paper-rule bg-paper-canvas px-3 text-sm text-ink-primary"
             >
               <option value="EASY">Dễ</option>
               <option value="MEDIUM">Trung bình</option>
@@ -331,11 +331,11 @@ export function VisualQuestionCard({
       {/* Stem */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-medium text-[#57534E]">
+          <span className="text-xs font-medium text-ink-secondary">
             Nội dung câu hỏi (hỗ trợ <code className="font-mono-num">$LaTeX$</code>)
           </span>
           <div className="flex items-center gap-3">
-            <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline">
+            <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-accent-teal hover:underline">
               <ImagePlus className="h-3.5 w-3.5" />
               <span>{uploading ? "Đang tải..." : "Chèn ảnh"}</span>
               <input
@@ -348,7 +348,7 @@ export function VisualQuestionCard({
             <button
               type="button"
               onClick={() => setPreviewOpen((v) => !v)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#1A1918] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary cursor-pointer"
             >
               {previewOpen ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               <span>{previewOpen ? "Ẩn xem trước" : "Xem trước toán"}</span>
@@ -362,17 +362,17 @@ export function VisualQuestionCard({
           onChange={(e) => updateWithValidation({ contentHtml: e.target.value })}
           onPaste={handleStemPaste}
           placeholder="Nhập nội dung câu hỏi (có thể dán ảnh Ctrl+V)... Ví dụ: Tính $I = \int_0^1 x^2 dx$"
-          className="w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-sm leading-relaxed text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+          className="w-full rounded border border-paper-rule bg-paper-canvas p-3 text-sm leading-relaxed text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
         />
 
-        {uploadError ? <p className="text-xs text-[#B9382C]">{uploadError}</p> : null}
+        {uploadError ? <p className="text-xs text-accent-red">{uploadError}</p> : null}
 
         {stemImages.length > 0 ? (
-          <div className="flex flex-wrap gap-3 rounded border border-[#E4DDD0] bg-[#FAF7F2] p-2.5">
+          <div className="flex flex-wrap gap-3 rounded border border-paper-rule bg-paper-canvas p-2.5">
             {stemImages.map((img, i) => (
               <div
                 key={`${img.src}-${i}`}
-                className="group relative overflow-hidden rounded border border-[#E4DDD0] bg-[#FFFDF9] p-1"
+                className="group relative overflow-hidden rounded border border-paper-rule bg-paper-sheet p-1"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -384,7 +384,7 @@ export function VisualQuestionCard({
                   type="button"
                   onClick={() => handleRemoveStemImage(img.fullTag)}
                   title="Gỡ ảnh này"
-                  className="mt-1 flex w-full items-center justify-center gap-1 rounded bg-[#FDF0EE] px-2 py-0.5 text-[11px] font-medium text-[#B9382C] hover:bg-[#B9382C] hover:text-[#FFFDF9] transition-colors cursor-pointer"
+                  className="mt-1 flex w-full items-center justify-center gap-1 rounded bg-accent-red-tint px-2 py-0.5 text-[11px] font-medium text-accent-red hover:bg-accent-red hover:text-on-accent transition-colors cursor-pointer"
                 >
                   <Trash2 className="h-3 w-3" />
                   Gỡ ảnh
@@ -395,8 +395,8 @@ export function VisualQuestionCard({
         ) : null}
 
         {previewOpen && question.contentHtml.trim() ? (
-          <div className="rounded border border-dashed border-[#CFC6B6] bg-[#FAF7F2] p-3">
-            <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-[#8C857B]">
+          <div className="rounded border border-dashed border-paper-strong bg-paper-canvas p-3">
+            <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted">
               Xem trước hiển thị
             </p>
             <MathContent html={question.contentHtml} className="text-sm leading-relaxed" />
@@ -408,14 +408,14 @@ export function VisualQuestionCard({
       {question.type !== "ESSAY" ? (
         <div className="mt-4 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#57534E]">
+            <span className="text-xs font-medium text-ink-secondary">
               Bấm vào vòng tròn chữ cái để chọn đáp án đúng
             </span>
             {question.choices.length < 6 && question.type !== "TRUE_FALSE" ? (
               <button
                 type="button"
                 onClick={handleAddChoice}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#0F3D3E] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-medium text-accent-teal hover:underline cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Thêm phương án
@@ -435,8 +435,8 @@ export function VisualQuestionCard({
                     title={c.isCorrect ? "Đang chọn là đáp án đúng" : "Đặt làm đáp án đúng"}
                     className={`font-mono-num flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
                       c.isCorrect
-                        ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                        : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E] hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+                        ? "border-accent-teal bg-accent-teal text-on-accent"
+                        : "border-paper-strong bg-paper-canvas text-ink-secondary hover:border-accent-teal hover:text-accent-teal"
                     }`}
                   >
                     {letter}
@@ -447,10 +447,10 @@ export function VisualQuestionCard({
                     value={c.content}
                     onChange={(e) => handleChoiceTextChange(cIdx, e.target.value)}
                     placeholder={`Nội dung phương án ${letter}...`}
-                    className={`h-9 flex-1 rounded border px-3 text-sm text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] ${
+                    className={`h-9 flex-1 rounded border px-3 text-sm text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal ${
                       c.isCorrect
-                        ? "border-[#0F3D3E]/50 bg-[#E6F0EF]/35"
-                        : "border-[#E4DDD0] bg-[#FAF7F2]"
+                        ? "border-accent-teal/50 bg-accent-teal-tint/35"
+                        : "border-paper-rule bg-paper-canvas"
                     }`}
                   />
 
@@ -459,7 +459,7 @@ export function VisualQuestionCard({
                       type="button"
                       onClick={() => handleRemoveChoice(cIdx)}
                       title="Xóa phương án"
-                      className="rounded p-1.5 text-[#8C857B] hover:bg-[#FDF0EE] hover:text-[#B9382C] cursor-pointer"
+                      className="rounded p-1.5 text-ink-muted hover:bg-accent-red-tint hover:text-accent-red cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -470,17 +470,17 @@ export function VisualQuestionCard({
           </div>
         </div>
       ) : (
-        <div className="mt-3 rounded border border-dashed border-[#E4DDD0] bg-[#FAF7F2] px-3 py-2 text-xs text-[#57534E]">
+        <div className="mt-3 rounded border border-dashed border-paper-rule bg-paper-canvas px-3 py-2 text-xs text-ink-secondary">
           Câu hỏi tự luận: học sinh sẽ nhập bài làm văn bản trực tiếp và giảng viên chấm bút đỏ.
         </div>
       )}
 
       {/* Collapsible Explanation */}
-      <div className="mt-3 border-t border-[#E4DDD0] pt-2.5">
+      <div className="mt-3 border-t border-paper-rule pt-2.5">
         <button
           type="button"
           onClick={() => setExpOpen((v) => !v)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#1A1918] cursor-pointer"
+          className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary cursor-pointer"
         >
           {expOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
           <span>Lời giải / Giải thích đáp án (tùy chọn)</span>
@@ -491,14 +491,14 @@ export function VisualQuestionCard({
             value={question.explanation}
             onChange={(e) => updateWithValidation({ explanation: e.target.value })}
             placeholder="Nhập hướng dẫn giải để học sinh xem sau khi có kết quả..."
-            className="mt-2 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] p-2.5 text-xs text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+            className="mt-2 w-full rounded border border-paper-rule bg-paper-canvas p-2.5 text-xs text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
           />
         ) : null}
       </div>
 
       {/* Warnings */}
       {hasWarning ? (
-        <div className="mt-3 flex items-start gap-2 rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+        <div className="mt-3 flex items-start gap-2 rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <ul className="space-y-0.5">
             {question.warnings.map((w, i) => (

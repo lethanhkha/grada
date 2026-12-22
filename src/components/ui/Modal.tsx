@@ -42,7 +42,7 @@ export function Modal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[#1A1918]/40 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -54,24 +54,24 @@ export function Modal({
             exit={{ opacity: 0, y: 8, scale: 0.99, transition: EXIT_TRANSITION }}
             transition={PAPER_TRANSITION}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-md border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_4px_12px_rgba(15,23,42,0.08)] sm:rounded"
+            className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-md border border-paper-rule bg-paper-sheet shadow-[0_4px_12px_rgba(15,23,42,0.08)] sm:rounded"
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-[#E4DDD0] px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 id="modal-title" className="font-editorial text-lg font-semibold text-[#1A1918]">
+            <div className="flex shrink-0 items-center justify-between border-b border-paper-rule px-4 py-3 sm:px-5 sm:py-3.5">
+              <h2 id="modal-title" className="font-editorial text-lg font-semibold text-ink-primary">
                 {title}
               </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng hộp thoại"
-                className="flex h-10 w-10 items-center justify-center rounded text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#1A1918] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E] cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded text-ink-secondary transition-colors duration-150 hover:bg-paper-stone hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal cursor-pointer"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">{children}</div>
             {footer ? (
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-3">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-paper-rule bg-paper-canvas px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-3">
                 {footer}
               </div>
             ) : null}

@@ -114,12 +114,12 @@ export function TeacherDashboardClient() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-paper-rule pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-editorial text-2xl font-semibold tracking-[-0.02em] text-[#1A1918] sm:text-3xl">
+          <h1 className="font-editorial text-2xl font-semibold tracking-[-0.02em] text-ink-primary sm:text-3xl">
             Tổng quan học vụ
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Quản lý lớp học, mã mời tham gia và theo dõi tiến độ nộp bài.
           </p>
         </div>
@@ -130,7 +130,7 @@ export function TeacherDashboardClient() {
       </div>
 
       {/* Dải 4 chỉ số phân cách bằng đường kẻ dọc mảnh */}
-      <div className="grid grid-cols-2 divide-y divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FFFDF9] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-y divide-paper-rule rounded border border-paper-rule bg-paper-sheet sm:grid-cols-4 sm:divide-x sm:divide-y-0">
         {[
           { label: "Lớp đang mở", value: classes.filter((c) => c.status === "ACTIVE").length },
           { label: "Tổng sinh viên", value: totalStudents },
@@ -138,10 +138,10 @@ export function TeacherDashboardClient() {
           { label: "Tổng số lớp", value: classes.length },
         ].map((kpi) => (
           <div key={kpi.label} className="p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
+            <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
               {kpi.label}
             </p>
-            <p className="font-mono-num mt-2 text-3xl font-semibold text-[#1A1918]">
+            <p className="font-mono-num mt-2 text-3xl font-semibold text-ink-primary">
               {kpi.value}
             </p>
           </div>
@@ -149,7 +149,7 @@ export function TeacherDashboardClient() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-xl font-semibold text-ink-primary">
           Danh sách lớp học
         </h2>
 
@@ -175,33 +175,33 @@ export function TeacherDashboardClient() {
               {classes.map((cls) => (
                 <div
                   key={cls.id}
-                  className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                  className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/teacher/classes/${cls.id}`}
-                      className="min-w-0 flex-1 text-sm font-semibold text-[#1A1918] hover:text-[#0F3D3E] hover:underline break-words"
+                      className="min-w-0 flex-1 text-sm font-semibold text-ink-primary hover:text-accent-teal hover:underline break-words"
                     >
                       {cls.name}
                     </Link>
                     <span
                       className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
                         cls.status === "ACTIVE"
-                          ? "bg-[#E8F3EC] text-[#2D6A4F]"
-                          : "bg-[#F2ECE1] text-[#57534E]"
+                          ? "bg-status-save-tint text-status-save"
+                          : "bg-paper-stone text-ink-secondary"
                       }`}
                     >
                       {cls.status === "ACTIVE" ? "Đang mở" : "Lưu trữ"}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
                     <span className="font-mono-num inline-flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5 text-[#0F3D3E]" strokeWidth={1.75} />
+                      <Users className="h-3.5 w-3.5 text-accent-teal" strokeWidth={1.75} />
                       {cls._count.members} học sinh
                     </span>
                     <div className="inline-flex items-center gap-1.5">
-                      <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-medium text-[#1A1918]">
+                      <code className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-2 py-0.5 text-xs font-medium text-ink-primary">
                         {cls.joinCode}
                       </code>
                       <button
@@ -210,10 +210,10 @@ export function TeacherDashboardClient() {
                         onClick={() =>
                           handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
                         }
-                        className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
+                        className="rounded p-1.5 text-ink-secondary hover:bg-paper-stone hover:text-accent-teal"
                       >
                         {copiedId === cls.id ? (
-                          <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                          <Check className="h-3.5 w-3.5 text-status-save" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
@@ -223,17 +223,17 @@ export function TeacherDashboardClient() {
                         title="Đổi mã lớp mới"
                         disabled={rotatingId === cls.id}
                         onClick={() => handleRotateCode(cls.id)}
-                        className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
+                        className="rounded p-1.5 text-ink-secondary hover:bg-paper-stone hover:text-accent-teal disabled:opacity-40 cursor-pointer"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="border-t border-[#E4DDD0] pt-2.5">
+                  <div className="border-t border-paper-rule pt-2.5">
                     <Link
                       href={`/teacher/classes/${cls.id}`}
-                      className="inline-flex w-full items-center justify-center rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-2 text-xs font-medium text-[#0F3D3E]"
+                      className="inline-flex w-full items-center justify-center rounded border border-paper-rule bg-paper-canvas px-3 py-2 text-xs font-medium text-accent-teal"
                     >
                       Xem chi tiết lớp
                     </Link>
@@ -243,9 +243,9 @@ export function TeacherDashboardClient() {
             </div>
 
             {/* Bảng trên Tablet / Desktop */}
-            <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+            <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                   <tr>
                     <th className="px-4 py-3">Tên lớp</th>
                     <th className="px-4 py-3">Sĩ số</th>
@@ -254,18 +254,18 @@ export function TeacherDashboardClient() {
                     <th className="px-4 py-3 text-right">Hành động</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4DDD0]">
+                <tbody className="divide-y divide-paper-rule">
                   {classes.map((cls) => (
-                    <tr key={cls.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
-                      <td className="px-4 py-3.5 font-medium text-[#1A1918]">
+                    <tr key={cls.id} className="transition-colors duration-150 hover:bg-paper-canvas/80">
+                      <td className="px-4 py-3.5 font-medium text-ink-primary">
                         <Link
                           href={`/teacher/classes/${cls.id}`}
-                          className="transition-colors duration-150 hover:text-[#0F3D3E] hover:underline"
+                          className="transition-colors duration-150 hover:text-accent-teal hover:underline"
                         >
                           {cls.name}
                         </Link>
                       </td>
-                      <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                      <td className="font-mono-num px-4 py-3.5 text-ink-secondary">
                         <span className="inline-flex items-center gap-1.5">
                           <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
                           {cls._count.members}
@@ -273,7 +273,7 @@ export function TeacherDashboardClient() {
                       </td>
                       <td className="px-4 py-3.5">
                         <div className="inline-flex items-center gap-1.5">
-                          <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-medium text-[#1A1918]">
+                          <code className="font-mono-num rounded border border-paper-rule bg-paper-canvas px-2 py-0.5 text-xs font-medium text-ink-primary">
                             {cls.joinCode}
                           </code>
                           <button
@@ -282,7 +282,7 @@ export function TeacherDashboardClient() {
                             onClick={() =>
                               handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
                             }
-                            className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
+                            className="rounded p-1 text-ink-secondary transition-colors duration-150 hover:bg-paper-stone hover:text-accent-teal"
                           >
                             <AnimatePresence mode="wait" initial={false}>
                               {copiedId === cls.id ? (
@@ -294,7 +294,7 @@ export function TeacherDashboardClient() {
                                   transition={FAST_TRANSITION}
                                   className="inline-flex"
                                 >
-                                  <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                  <Check className="h-3.5 w-3.5 text-status-save" />
                                 </m.span>
                               ) : (
                                 <m.span
@@ -315,7 +315,7 @@ export function TeacherDashboardClient() {
                             title="Đổi mã lớp mới"
                             disabled={rotatingId === cls.id}
                             onClick={() => handleRotateCode(cls.id)}
-                            className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
+                            className="rounded p-1 text-ink-secondary hover:bg-paper-stone hover:text-accent-teal disabled:opacity-40 cursor-pointer"
                           >
                             <RefreshCw className="h-3.5 w-3.5" />
                           </button>
@@ -325,8 +325,8 @@ export function TeacherDashboardClient() {
                         <span
                           className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
                             cls.status === "ACTIVE"
-                              ? "bg-[#E8F3EC] text-[#2D6A4F]"
-                              : "bg-[#F2ECE1] text-[#57534E]"
+                              ? "bg-status-save-tint text-status-save"
+                              : "bg-paper-stone text-ink-secondary"
                           }`}
                         >
                           {cls.status === "ACTIVE" ? "Đang mở" : "Lưu trữ"}
@@ -335,7 +335,7 @@ export function TeacherDashboardClient() {
                       <td className="px-4 py-3.5 text-right">
                         <Link
                           href={`/teacher/classes/${cls.id}`}
-                          className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                          className="text-xs font-medium text-accent-teal hover:underline"
                         >
                           Xem chi tiết
                         </Link>
@@ -368,16 +368,16 @@ export function TeacherDashboardClient() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-          <label className="flex items-center gap-2 text-sm text-[#1A1918]">
+          <label className="flex items-center gap-2 text-sm text-ink-primary">
             <input
               type="checkbox"
               checked={requireApproval}
               onChange={(e) => setRequireApproval(e.target.checked)}
-              className="h-4 w-4 rounded border-[#CFC6B6] accent-[#0F3D3E]"
+              className="h-4 w-4 rounded border-paper-strong accent-accent-teal"
             />
             Duyệt học sinh trước khi vào lớp
           </label>
-          {formError ? <p className="text-xs text-[#B9382C]">{formError}</p> : null}
+          {formError ? <p className="text-xs text-accent-red">{formError}</p> : null}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
               Hủy

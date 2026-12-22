@@ -90,6 +90,6 @@ Grada được thiết kế như **một tập giấy thi và sổ chấm bài h
 - **Cấm về thẩm mỹ:** Gradient tím-xanh, glassmorphism, emoji làm icon, bo góc `rounded-xl`, dùng tên mẫu LLM lặp lại (Nguyễn Minh Anh, Trần Gia Bảo, Lê Hoàng Nam), Lorem ipsum.
 - **Cấm về kỹ thuật (rút từ audit HTML Stitch):**
   1. Không nhúng ảnh base64 nặng trực tiếp vào HTML — mọi ảnh phải lưu thành file riêng (`.webp`/`.png`) và tải qua route kiểm tra quyền.
-  2. Không nạp trùng thẻ `<link>` font; dùng `next/font/google` để tự động tối ưu `Newsreader`, `Be Vietnam Pro` và `JetBrains Mono`.
-  3. Không khai báo cấu hình `darkMode` hoặc class `dark:` khi sản phẩm chỉ có Light Mode (`Editorial Paper`).
+  2. Không nạp trùng thẻ `<link>` font; dùng `@fontsource` self-hosted cho `Newsreader`, `Be Vietnam Pro` và `JetBrains Mono`.
+  3. Hỗ trợ 2 chế độ **Editorial Paper (Light)** và **Warm Night Paper (Dark)** (`#161513` / `#1E1C1A` / `#262320`, mặc định theo thiết bị `system`) thông qua class `html.dark` và CSS variables trong `globals.css`.
   4. Không hardcode màu ngoài biến CSS / Tailwind theme tokens.

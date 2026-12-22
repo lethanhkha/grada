@@ -289,33 +289,33 @@ function TeacherExamsInner() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-4 border-b border-[#E4DDD0] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-paper-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+          <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
             Đề thi & Giao bài
           </h1>
-          <p className="mt-1 text-sm text-[#57534E]">
+          <p className="mt-1 text-sm text-ink-secondary">
             Đề đã xuất bản tạo phiên bản bất biến để bảo toàn điểm số các lượt thi.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/exams/new?mode=docx"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-paper-strong bg-paper-sheet px-3.5 text-sm font-medium text-ink-primary hover:bg-paper-stone"
           >
             <FileUp className="h-4 w-4" />
             Tải file .docx
           </Link>
           <Link
             href="/teacher/exams/new?mode=text"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-[#CFC6B6] bg-[#FFFDF9] px-3.5 text-sm font-medium text-[#1A1918] hover:bg-[#F2ECE1]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded border border-paper-strong bg-paper-sheet px-3.5 text-sm font-medium text-ink-primary hover:bg-paper-stone"
           >
             <FileText className="h-4 w-4" />
             Tự soạn
           </Link>
           <Link
             href="/teacher/exams/new"
-            className="inline-flex h-10 items-center justify-center gap-2 rounded bg-[#0F3D3E] px-4 text-sm font-medium text-[#FFFDF9] hover:bg-[#134E4F]"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded bg-accent-teal px-4 text-sm font-medium text-on-accent hover:bg-accent-teal-hover"
           >
             <Plus className="h-4 w-4" />
             Soạn đề thi mới
@@ -326,14 +326,14 @@ function TeacherExamsInner() {
       {actionMsg ? (
         <div
           role="alert"
-          className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-4 py-2.5 text-xs text-[#B9382C]"
+          className="rounded border border-accent-red/40 bg-accent-red-tint px-4 py-2.5 text-xs text-accent-red"
         >
           {actionMsg}
         </div>
       ) : null}
 
       <section className="space-y-3">
-        <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+        <h2 className="font-editorial text-xl font-semibold text-ink-primary">
           Kho đề thi của bạn
         </h2>
 
@@ -356,26 +356,26 @@ function TeacherExamsInner() {
                 return (
                   <div
                     key={exam.id}
-                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                    className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-1.5 font-medium text-[#1A1918]">
+                        <div className="flex items-center gap-1.5 font-medium text-ink-primary">
                           {exam.isLocked ? (
-                            <Lock className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                           ) : null}
                           <span className="break-words text-sm">{exam.title}</span>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono-num text-[#57534E]">
+                          <span className="font-mono-num text-ink-secondary">
                             {exam._count.questions} câu
                           </span>
                           {latestRev ? (
-                            <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-[11px] font-medium text-[#2D6A4F]">
+                            <span className="rounded bg-status-save-tint px-2 py-0.5 text-[11px] font-medium text-status-save">
                               Đã xuất bản v{latestRev.revisionNumber} ({latestRev.totalPoints}đ)
                             </span>
                           ) : (
-                            <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                            <span className="rounded bg-paper-stone px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                               Bản nháp
                             </span>
                           )}
@@ -383,12 +383,12 @@ function TeacherExamsInner() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E4DDD0] pt-3">
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-paper-rule pt-3">
                       {!latestRev ? (
                         <>
                           <Link
                             href={`/teacher/exams/new?edit=${exam.id}`}
-                            className="inline-flex h-9 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-xs font-medium text-[#1A1918]"
+                            className="inline-flex h-9 items-center gap-1 rounded border border-paper-rule bg-paper-canvas px-3 text-xs font-medium text-ink-primary"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             Sửa
@@ -412,7 +412,7 @@ function TeacherExamsInner() {
                             >
                               {copiedCode === firstShareCode ? (
                                 <>
-                                  <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                  <Check className="h-3.5 w-3.5 text-status-save" />
                                   Đã chép
                                 </>
                               ) : (
@@ -458,7 +458,7 @@ function TeacherExamsInner() {
                           setDeleteError(null);
                           setForceConfirmText("");
                         }}
-                        className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                        className="hover:bg-accent-red-tint hover:text-accent-red"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -469,9 +469,9 @@ function TeacherExamsInner() {
             </div>
 
             {/* Bảng trên Tablet / Desktop */}
-            <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+            <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                   <tr>
                     <th className="px-4 py-3">Tên đề thi</th>
                     <th className="px-4 py-3">Số câu</th>
@@ -479,30 +479,30 @@ function TeacherExamsInner() {
                     <th className="px-4 py-3 text-right">Hành động</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4DDD0]">
+                <tbody className="divide-y divide-paper-rule">
                   {exams.map((exam) => {
                     const latestRev = exam.revisions[0];
                     const firstShareCode = latestRev?.assignments?.find((a) => a.shareCode)?.shareCode;
                     return (
-                      <tr key={exam.id} className="hover:bg-[#FAF7F2]/60">
-                        <td className="px-4 py-3.5 font-medium text-[#1A1918]">
+                      <tr key={exam.id} className="hover:bg-paper-canvas/60">
+                        <td className="px-4 py-3.5 font-medium text-ink-primary">
                           <div className="flex items-center gap-2">
                             {exam.isLocked ? (
-                              <Lock className="h-3.5 w-3.5 text-[#57534E]" />
+                              <Lock className="h-3.5 w-3.5 text-ink-secondary" />
                             ) : null}
                             <span>{exam.title}</span>
                           </div>
                         </td>
-                        <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                        <td className="font-mono-num px-4 py-3.5 text-ink-secondary">
                           {exam._count.questions} câu
                         </td>
                         <td className="px-4 py-3.5">
                           {latestRev ? (
-                            <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
+                            <span className="rounded bg-status-save-tint px-2 py-0.5 text-xs font-medium text-status-save">
                               Đã xuất bản v{latestRev.revisionNumber} ({latestRev.totalPoints}đ)
                             </span>
                           ) : (
-                            <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                            <span className="rounded bg-paper-stone px-2 py-0.5 text-xs font-medium text-ink-secondary">
                               Bản nháp
                             </span>
                           )}
@@ -514,7 +514,7 @@ function TeacherExamsInner() {
                                 <Link
                                   href={`/teacher/exams/new?edit=${exam.id}`}
                                   title="Chỉnh sửa bản nháp"
-                                  className="inline-flex h-8 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs font-medium text-[#1A1918] hover:border-[#CFC6B6] hover:bg-[#F2ECE1]/60"
+                                  className="inline-flex h-8 items-center gap-1 rounded border border-paper-rule bg-paper-sheet px-2.5 text-xs font-medium text-ink-primary hover:border-paper-strong hover:bg-paper-stone/60"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
                                   Sửa
@@ -539,7 +539,7 @@ function TeacherExamsInner() {
                                   >
                                     {copiedCode === firstShareCode ? (
                                       <>
-                                        <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                        <Check className="h-3.5 w-3.5 text-status-save" />
                                         Đã chép
                                       </>
                                     ) : (
@@ -585,7 +585,7 @@ function TeacherExamsInner() {
                                 setDeleteError(null);
                                 setForceConfirmText("");
                               }}
-                              className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                              className="hover:bg-accent-red-tint hover:text-accent-red"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -613,12 +613,12 @@ function TeacherExamsInner() {
       >
         <div className="space-y-4">
           {createdShareCode ? (
-            <div className="rounded border border-[#0F3D3E]/30 bg-[#E6F0EF] p-3.5 space-y-2">
-              <p className="text-xs font-semibold text-[#0F3D3E]">
+            <div className="rounded border border-accent-teal/30 bg-accent-teal-tint p-3.5 space-y-2">
+              <p className="text-xs font-semibold text-accent-teal">
                 Link làm bài đã sẵn sàng để gửi cho học sinh:
               </p>
               <div className="flex items-center gap-2">
-                <code className="font-mono-num flex-1 truncate rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 py-1.5 text-xs text-[#1A1918]">
+                <code className="font-mono-num flex-1 truncate rounded border border-paper-rule bg-paper-sheet px-2.5 py-1.5 text-xs text-ink-primary">
                   {typeof window !== "undefined"
                     ? `${window.location.origin}/exam/${createdShareCode}`
                     : `/exam/${createdShareCode}`}
@@ -643,12 +643,12 @@ function TeacherExamsInner() {
           <form onSubmit={handleAssign} className="space-y-4">
             {assignModal?.mode === "class" ? (
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#1A1918]">Chọn lớp học</label>
+                <label className="mb-1 block text-xs font-medium text-ink-primary">Chọn lớp học</label>
                 <select
                   value={assignClassId}
                   onChange={(e) => setAssignClassId(e.target.value)}
                   required
-                  className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
+                  className="h-10 w-full rounded border border-paper-rule bg-paper-sheet px-3 text-sm"
                 >
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -689,7 +689,7 @@ function TeacherExamsInner() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium text-[#1A1918]">
+              <label className="mb-1 block text-xs font-medium text-ink-primary">
                 Chính sách xem đáp án
               </label>
               <select
@@ -697,7 +697,7 @@ function TeacherExamsInner() {
                 onChange={(e) =>
                   setResultVisibility(e.target.value as "IMMEDIATE" | "AFTER_CLOSE" | "NEVER")
                 }
-                className="h-10 w-full rounded border border-[#E4DDD0] bg-[#FFFDF9] px-3 text-sm"
+                className="h-10 w-full rounded border border-paper-rule bg-paper-sheet px-3 text-sm"
               >
                 <option value="IMMEDIATE">Xem ngay sau khi nộp</option>
                 <option value="AFTER_CLOSE">Xem sau khi đóng bài</option>
@@ -705,24 +705,24 @@ function TeacherExamsInner() {
               </select>
             </div>
 
-            <label className="flex items-start gap-2.5 rounded border border-[#E4DDD0] bg-[#FAF7F2] p-3 text-xs cursor-pointer">
+            <label className="flex items-start gap-2.5 rounded border border-paper-rule bg-paper-canvas p-3 text-xs cursor-pointer">
               <input
                 type="checkbox"
                 checked={allowGuest}
                 onChange={(e) => setAllowGuest(e.target.checked)}
-                className="mt-0.5 h-4 w-4 accent-[#0F3D3E]"
+                className="mt-0.5 h-4 w-4 accent-accent-teal"
               />
               <div>
-                <span className="font-semibold text-[#1A1918]">
+                <span className="font-semibold text-ink-primary">
                   Cho phép làm bài không cần tài khoản (chỉ nhập tên)
                 </span>
-                <p className="mt-0.5 text-[#57534E]">
+                <p className="mt-0.5 text-ink-secondary">
                   Khuyến nghị bật cho link luyện tập/pretest công khai; tắt nếu cần xác minh đúng danh sách lớp.
                 </p>
               </div>
             </label>
 
-            {assignMsg ? <p className="text-xs text-[#B9382C]">{assignMsg}</p> : null}
+            {assignMsg ? <p className="text-xs text-accent-red">{assignMsg}</p> : null}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="secondary" onClick={() => setAssignModal(null)}>
@@ -784,13 +784,13 @@ function TeacherExamsInner() {
           </>
         }
       >
-        <div className="space-y-3 text-sm text-[#1A1918]">
+        <div className="space-y-3 text-sm text-ink-primary">
           <p>
             Bạn có chắc chắn muốn xóa đề thi <strong>{deleteTarget?.title}</strong>? Thao tác này
             không thể hoàn tác.
           </p>
           {(deleteTarget?.assignmentCount ?? 0) > 0 ? (
-            <div className="space-y-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-xs text-[#B9382C]">
+            <div className="space-y-3 rounded border border-accent-red/40 bg-accent-red-tint p-3 text-xs text-accent-red">
               <p className="font-semibold">
                 Đề thi này đang có {deleteTarget?.assignmentCount} bài giao / link thi và{" "}
                 {deleteTarget?.attemptCount ?? 0} lượt làm bài liên quan.
@@ -800,8 +800,8 @@ function TeacherExamsInner() {
                 đề này sẽ bị xóa vĩnh viễn khỏi hệ thống.
               </p>
               <div>
-                <label className="mb-1 block font-semibold text-[#1A1918]">
-                  Nhập <span className="font-mono-num text-[#B9382C]">XOA</span> để xác nhận xóa
+                <label className="mb-1 block font-semibold text-ink-primary">
+                  Nhập <span className="font-mono-num text-accent-red">XOA</span> để xác nhận xóa
                   vĩnh viễn:
                 </label>
                 <Input
@@ -814,7 +814,7 @@ function TeacherExamsInner() {
             </div>
           ) : null}
           {deleteError ? (
-            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+            <div className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red">
               {deleteError}
             </div>
           ) : null}
@@ -828,7 +828,7 @@ export function TeacherExamsClient() {
   return (
     <React.Suspense
       fallback={
-        <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
+        <div className="rounded border border-paper-rule bg-paper-sheet p-8 text-center text-sm text-ink-secondary">
           Đang tải kho đề thi...
         </div>
       }

@@ -40,7 +40,7 @@ export function MathContent({
   const rendered = React.useMemo(() => renderMathInText(html), [html]);
   return (
     <div
-      className={`prose-grada text-[#1A1918] [&_img]:mt-2 [&_img]:max-h-64 [&_img]:rounded [&_img]:border [&_img]:border-[#E4DDD0] ${className}`}
+      className={`prose-grada text-ink-primary [&_img]:mt-2 [&_img]:max-h-64 [&_img]:rounded [&_img]:border [&_img]:border-paper-rule ${className}`}
       dangerouslySetInnerHTML={{ __html: rendered }}
     />
   );

@@ -76,11 +76,11 @@ export function AdminDashboardClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2]">
-      <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
+    <div className="min-h-screen bg-paper-canvas">
+      <header className="sticky top-0 z-40 border-b border-paper-rule bg-paper-sheet/95 backdrop-blur-[2px]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <GradaWordmark href="/admin" subtitle="Quản trị" />
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F3D3E]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-teal">
             <Shield className="h-4 w-4" />
             Cổng quản trị hệ thống
           </span>
@@ -95,7 +95,7 @@ export function AdminDashboardClient() {
         ) : (
           <>
             <section className="space-y-3">
-              <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+              <h1 className="font-editorial text-2xl font-semibold text-ink-primary">
                 Quản lý tài khoản ({users.length})
               </h1>
               {/* Card dọc trên Mobile */}
@@ -103,25 +103,25 @@ export function AdminDashboardClient() {
                 {users.map((u) => (
                   <div
                     key={u.id}
-                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-2.5"
+                    className="rounded border border-paper-rule bg-paper-sheet p-4 space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-[#1A1918]">{u.name}</p>
-                        <p className="truncate text-xs text-[#57534E]">{u.email}</p>
+                        <p className="truncate text-sm font-semibold text-ink-primary">{u.name}</p>
+                        <p className="truncate text-xs text-ink-secondary">{u.email}</p>
                       </div>
                       <span
                         className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
                           u.isLocked
-                            ? "bg-[#FDF0EE] text-[#B9382C]"
-                            : "bg-[#E8F3EC] text-[#2D6A4F]"
+                            ? "bg-accent-red-tint text-accent-red"
+                            : "bg-status-save-tint text-status-save"
                         }`}
                       >
                         {u.isLocked ? "Đã khóa" : "Hoạt động"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-[#E4DDD0] pt-2.5">
-                      <span className="font-mono-num text-xs text-[#57534E]">{u.role}</span>
+                    <div className="flex items-center justify-between gap-2 border-t border-paper-rule pt-2.5">
+                      <span className="font-mono-num text-xs text-ink-secondary">{u.role}</span>
                       {u.role !== "ADMIN" ? (
                         <Button
                           size="sm"
@@ -145,9 +145,9 @@ export function AdminDashboardClient() {
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+              <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase text-[#57534E]">
+                  <thead className="border-b border-paper-rule bg-paper-stone text-xs font-semibold uppercase text-ink-secondary">
                     <tr>
                       <th className="px-4 py-3">Họ tên</th>
                       <th className="px-4 py-3">Email</th>
@@ -156,18 +156,18 @@ export function AdminDashboardClient() {
                       <th className="px-4 py-3 text-right">Thao tác</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4DDD0]">
+                  <tbody className="divide-y divide-paper-rule">
                     {users.map((u) => (
                       <tr key={u.id}>
-                        <td className="px-4 py-3 font-medium text-[#1A1918]">{u.name}</td>
-                        <td className="px-4 py-3 text-[#57534E]">{u.email}</td>
+                        <td className="px-4 py-3 font-medium text-ink-primary">{u.name}</td>
+                        <td className="px-4 py-3 text-ink-secondary">{u.email}</td>
                         <td className="font-mono-num px-4 py-3 text-xs">{u.role}</td>
                         <td className="px-4 py-3">
                           <span
                             className={`rounded px-2 py-0.5 text-xs font-medium ${
                               u.isLocked
-                                ? "bg-[#FDF0EE] text-[#B9382C]"
-                                : "bg-[#E8F3EC] text-[#2D6A4F]"
+                                ? "bg-accent-red-tint text-accent-red"
+                                : "bg-status-save-tint text-status-save"
                             }`}
                           >
                             {u.isLocked ? "Đã khóa" : "Hoạt động"}
@@ -201,7 +201,7 @@ export function AdminDashboardClient() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+              <h2 className="font-editorial text-xl font-semibold text-ink-primary">
                 Nhật ký kiểm toán gần đây
               </h2>
               {/* Card dọc trên Mobile */}
@@ -209,23 +209,23 @@ export function AdminDashboardClient() {
                 {logs.map((l) => (
                   <div
                     key={l.id}
-                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 text-xs space-y-1"
+                    className="rounded border border-paper-rule bg-paper-sheet p-3 text-xs space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-num font-semibold text-[#0F3D3E]">{l.action}</span>
-                      <span className="font-mono-num text-[11px] text-[#57534E]">
+                      <span className="font-mono-num font-semibold text-accent-teal">{l.action}</span>
+                      <span className="font-mono-num text-[11px] text-ink-secondary">
                         {new Date(l.createdAt).toLocaleString("vi-VN")}
                       </span>
                     </div>
-                    <p className="truncate text-[#1A1918]">{l.actor?.email || "system"}</p>
-                    <p className="font-mono-num truncate text-[#57534E]">{l.target}</p>
+                    <p className="truncate text-ink-primary">{l.actor?.email || "system"}</p>
+                    <p className="font-mono-num truncate text-ink-secondary">{l.target}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+              <div className="hidden overflow-x-auto rounded border border-paper-rule bg-paper-sheet md:block">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] font-semibold uppercase text-[#57534E]">
+                  <thead className="border-b border-paper-rule bg-paper-stone font-semibold uppercase text-ink-secondary">
                     <tr>
                       <th className="px-4 py-2.5">Thời gian</th>
                       <th className="px-4 py-2.5">Người thực hiện</th>
@@ -233,19 +233,19 @@ export function AdminDashboardClient() {
                       <th className="px-4 py-2.5">Đối tượng</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E4DDD0]">
+                  <tbody className="divide-y divide-paper-rule">
                     {logs.map((l) => (
                       <tr key={l.id}>
-                        <td className="font-mono-num px-4 py-2.5 text-[#57534E]">
+                        <td className="font-mono-num px-4 py-2.5 text-ink-secondary">
                           {new Date(l.createdAt).toLocaleString("vi-VN")}
                         </td>
-                        <td className="px-4 py-2.5 text-[#1A1918]">
+                        <td className="px-4 py-2.5 text-ink-primary">
                           {l.actor?.email || "system"}
                         </td>
-                        <td className="font-mono-num px-4 py-2.5 font-medium text-[#0F3D3E]">
+                        <td className="font-mono-num px-4 py-2.5 font-medium text-accent-teal">
                           {l.action}
                         </td>
-                        <td className="font-mono-num px-4 py-2.5 text-[#57534E]">{l.target}</td>
+                        <td className="font-mono-num px-4 py-2.5 text-ink-secondary">{l.target}</td>
                       </tr>
                     ))}
                   </tbody>

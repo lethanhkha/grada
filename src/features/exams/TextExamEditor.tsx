@@ -120,13 +120,13 @@ function highlightInlineTokens(text: string): React.ReactNode {
     const tok = match[0];
     if (tok.startsWith("![")) {
       parts.push(
-        <span key={keyIdx++} className="rounded bg-[#E6F0EF] px-0.5 font-medium text-[#0F3D3E]">
+        <span key={keyIdx++} className="rounded bg-accent-teal-tint px-0.5 font-medium text-accent-teal">
           {tok}
         </span>
       );
     } else if (tok.startsWith("[") || tok.startsWith("(")) {
       parts.push(
-        <span key={keyIdx++} className="font-semibold text-[#B45309]">
+        <span key={keyIdx++} className="font-semibold text-status-warn">
           {tok}
         </span>
       );
@@ -134,14 +134,14 @@ function highlightInlineTokens(text: string): React.ReactNode {
       parts.push(
         <span
           key={keyIdx++}
-          className="rounded bg-[#E6F0EF] px-0.5 font-bold text-[#B9382C]"
+          className="rounded bg-accent-teal-tint px-0.5 font-bold text-accent-red"
         >
           {tok}
         </span>
       );
     } else {
       parts.push(
-        <span key={keyIdx++} className="font-semibold text-[#B9382C]">
+        <span key={keyIdx++} className="font-semibold text-accent-red">
           {tok}
         </span>
       );
@@ -162,7 +162,7 @@ function highlightLine(line: string): React.ReactNode {
   if (qMatch) {
     return (
       <>
-        <span className="font-bold text-[#0F3D3E]">{qMatch[1]}</span>
+        <span className="font-bold text-accent-teal">{qMatch[1]}</span>
         {highlightInlineTokens(qMatch[2])}
       </>
     );
@@ -174,7 +174,7 @@ function highlightLine(line: string): React.ReactNode {
   if (expMatch) {
     return (
       <>
-        <span className="font-semibold text-[#2D6A4F]">{expMatch[1]}</span>
+        <span className="font-semibold text-status-save">{expMatch[1]}</span>
         {highlightInlineTokens(expMatch[2])}
       </>
     );
@@ -428,7 +428,7 @@ export function TextExamEditor({
   return (
     <div className="space-y-4">
       {onTitleChange && onQuickSave ? (
-        <div className="flex flex-col gap-3 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded border border-paper-rule bg-paper-sheet p-3.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex-1">
             <input
               type="text"
@@ -436,7 +436,7 @@ export function TextExamEditor({
               onChange={(e) => onTitleChange(e.target.value)}
               placeholder="Nhập tên đề thi tại đây để lưu hoặc xuất bản thẳng..."
               aria-label="Tên đề thi"
-              className="h-9 w-full rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-sm font-medium text-[#1A1918] placeholder:text-[#8C857B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D3E]"
+              className="h-9 w-full rounded border border-paper-rule bg-paper-canvas px-3 text-sm font-medium text-ink-primary placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-teal"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -463,7 +463,7 @@ export function TextExamEditor({
       ) : null}
 
       {/* Toolbar */}
-      <div className="flex flex-col gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 rounded border border-paper-rule bg-paper-sheet p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0 [&>button]:shrink-0">
           <Button
             type="button"
@@ -548,7 +548,7 @@ export function TextExamEditor({
         <button
           type="button"
           onClick={() => setGuideOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F3D3E] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-teal hover:underline cursor-pointer"
         >
           <BookOpen className="h-3.5 w-3.5" />
           {guideOpen ? "Ẩn hướng dẫn cú pháp" : "Hướng dẫn cú pháp"}
@@ -558,51 +558,51 @@ export function TextExamEditor({
       {imgError ? (
         <div
           role="alert"
-          className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]"
+          className="rounded border border-accent-red/40 bg-accent-red-tint px-3 py-2 text-xs text-accent-red"
         >
           {imgError}
         </div>
       ) : null}
 
       {guideOpen ? (
-        <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] p-4 text-xs text-[#1A1918] space-y-1.5">
-          <p className="font-semibold text-[#0F3D3E]">Quy ước tự soạn đề nhanh (chuẩn Grada):</p>
-          <ul className="list-disc space-y-1 pl-5 text-[#57534E]">
+        <div className="rounded border border-paper-rule bg-paper-stone p-4 text-xs text-ink-primary space-y-1.5">
+          <p className="font-semibold text-accent-teal">Quy ước tự soạn đề nhanh (chuẩn Grada):</p>
+          <ul className="list-disc space-y-1 pl-5 text-ink-secondary">
             <li>
-              Mỗi câu bắt đầu bằng <code className="font-mono-num text-[#1A1918]">Câu 1:</code> hoặc{" "}
-              <code className="font-mono-num text-[#1A1918]">Câu 1.</code>, có thể kèm điểm{" "}
-              <code className="font-mono-num text-[#1A1918]">(0.5đ)</code>.
+              Mỗi câu bắt đầu bằng <code className="font-mono-num text-ink-primary">Câu 1:</code> hoặc{" "}
+              <code className="font-mono-num text-ink-primary">Câu 1.</code>, có thể kèm điểm{" "}
+              <code className="font-mono-num text-ink-primary">(0.5đ)</code>.
             </li>
             <li>
-              Đánh dấu đáp án đúng bằng dấu <code className="font-mono-num text-[#1A1918]">*</code> trước chữ cái (
-              <code className="font-mono-num text-[#1A1918]">*A.</code>), hoặc dòng{" "}
-              <code className="font-mono-num text-[#1A1918]">Đáp án: A, C</code> ngay dưới câu.
+              Đánh dấu đáp án đúng bằng dấu <code className="font-mono-num text-ink-primary">*</code> trước chữ cái (
+              <code className="font-mono-num text-ink-primary">*A.</code>), hoặc dòng{" "}
+              <code className="font-mono-num text-ink-primary">Đáp án: A, C</code> ngay dưới câu.
             </li>
             <li>
-              Nhãn tùy chọn: <code className="font-mono-num text-[#1A1918]">[Nhiều đáp án]</code>,{" "}
-              <code className="font-mono-num text-[#1A1918]">[Đúng/Sai]</code>,{" "}
-              <code className="font-mono-num text-[#1A1918]">[Tự luận]</code>.
+              Nhãn tùy chọn: <code className="font-mono-num text-ink-primary">[Nhiều đáp án]</code>,{" "}
+              <code className="font-mono-num text-ink-primary">[Đúng/Sai]</code>,{" "}
+              <code className="font-mono-num text-ink-primary">[Tự luận]</code>.
             </li>
             <li>
-              Ảnh minh họa: bấm <strong>+ Chèn ảnh</strong> hoặc dán trực tiếp (<code className="font-mono-num text-[#1A1918]">Ctrl+V</code>) ảnh chụp màn hình / nội dung từ Word.
+              Ảnh minh họa: bấm <strong>+ Chèn ảnh</strong> hoặc dán trực tiếp (<code className="font-mono-num text-ink-primary">Ctrl+V</code>) ảnh chụp màn hình / nội dung từ Word.
             </li>
             <li>
-              Công thức toán viết trong cặp dấu <code className="font-mono-num text-[#1A1918]">$...$</code>, lời giải bắt đầu bằng{" "}
-              <code className="font-mono-num text-[#1A1918]">Lời giải:</code>.
+              Công thức toán viết trong cặp dấu <code className="font-mono-num text-ink-primary">$...$</code>, lời giải bắt đầu bằng{" "}
+              <code className="font-mono-num text-ink-primary">Lời giải:</code>.
             </li>
           </ul>
         </div>
       ) : null}
 
       {/* Tab chuyển nhanh Soạn thảo / Xem trước trên Mobile */}
-      <div className="grid grid-cols-2 gap-1 rounded border border-[#E4DDD0] bg-[#F2ECE1] p-1 lg:hidden">
+      <div className="grid grid-cols-2 gap-1 rounded border border-paper-rule bg-paper-stone p-1 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileTab("editor")}
           className={`rounded px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
             mobileTab === "editor"
-              ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
-              : "text-[#57534E]"
+              ? "bg-paper-sheet text-accent-teal shadow-xs"
+              : "text-ink-secondary"
           }`}
         >
           Soạn thảo
@@ -612,8 +612,8 @@ export function TextExamEditor({
           onClick={() => setMobileTab("preview")}
           className={`rounded px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
             mobileTab === "preview"
-              ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
-              : "text-[#57534E]"
+              ? "bg-paper-sheet text-accent-teal shadow-xs"
+              : "text-ink-secondary"
           }`}
         >
           Xem trước ({parsed.questions.length} câu)
@@ -623,18 +623,18 @@ export function TextExamEditor({
       {/* Split Screen */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className={`lg:col-span-6 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
-          <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3">
-            <div className="mb-2 flex items-center justify-between text-xs text-[#57534E]">
-              <span className="font-medium text-[#1A1918]">Trình soạn thảo văn bản đề thi</span>
+          <div className="rounded border border-paper-rule bg-paper-sheet p-3">
+            <div className="mb-2 flex items-center justify-between text-xs text-ink-secondary">
+              <span className="font-medium text-ink-primary">Trình soạn thảo văn bản đề thi</span>
               <span className="hidden sm:inline">Hỗ trợ tô màu cú pháp & dán ảnh Ctrl+V</span>
             </div>
 
-            <div className="flex h-[420px] overflow-hidden rounded border border-[#E4DDD0] bg-[#FAF7F2] focus-within:ring-2 focus-within:ring-[#0F3D3E] sm:h-[520px]">
+            <div className="flex h-[420px] overflow-hidden rounded border border-paper-rule bg-paper-canvas focus-within:ring-2 focus-within:ring-accent-teal sm:h-[520px]">
               {/* Gutter line numbers */}
               <div
                 ref={gutterRef}
                 aria-hidden="true"
-                className="font-mono-num w-10 shrink-0 select-none overflow-hidden border-r border-[#E4DDD0] bg-[#F2ECE1] py-3 pr-2 text-right text-xs leading-6 text-[#8C857B]"
+                className="font-mono-num w-10 shrink-0 select-none overflow-hidden border-r border-paper-rule bg-paper-stone py-3 pr-2 text-right text-xs leading-6 text-ink-muted"
               >
                 {lines.map((_, i) => (
                   <div key={i}>{i + 1}</div>
@@ -646,7 +646,7 @@ export function TextExamEditor({
                 <pre
                   ref={highlightRef}
                   aria-hidden="true"
-                  className="font-mono-num pointer-events-none h-full w-full overflow-hidden whitespace-pre-wrap break-words p-3 text-xs leading-6 text-[#1A1918]"
+                  className="font-mono-num pointer-events-none h-full w-full overflow-hidden whitespace-pre-wrap break-words p-3 text-xs leading-6 text-ink-primary"
                 >
                   {lines.map((line, i) => (
                     <React.Fragment key={i}>
@@ -666,7 +666,7 @@ export function TextExamEditor({
                   onPaste={handlePaste}
                   spellCheck={false}
                   placeholder="Dán hoặc gõ nội dung đề thi tại đây (hỗ trợ dán ảnh Ctrl+V)..."
-                  className="font-mono-num absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent p-3 text-xs leading-6 text-transparent caret-[#1A1918] selection:bg-[#0F3D3E]/20 focus:outline-none"
+                  className="font-mono-num absolute inset-0 h-full w-full resize-none overflow-auto bg-transparent p-3 text-xs leading-6 text-transparent caret-ink-primary selection:bg-accent-teal/20 focus:outline-none"
                 />
               </div>
             </div>
@@ -674,22 +674,22 @@ export function TextExamEditor({
         </div>
 
         <div className={`lg:col-span-6 ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
-          <div className="flex h-full flex-col rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
+          <div className="flex h-full flex-col rounded border border-paper-rule bg-paper-sheet p-3 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-paper-rule pb-3">
               <div className="flex items-center gap-3 text-xs">
-                <span className="font-mono-num font-semibold text-[#0F3D3E]">
+                <span className="font-mono-num font-semibold text-accent-teal">
                   {parsed.questions.length} câu hỏi
                 </span>
-                <span className="font-mono-num text-[#57534E]">
+                <span className="font-mono-num text-ink-secondary">
                   Tổng {totalPoints.toFixed(2)} điểm
                 </span>
                 {warningCount > 0 ? (
-                  <span className="inline-flex items-center gap-1 font-medium text-[#B9382C]">
+                  <span className="inline-flex items-center gap-1 font-medium text-accent-red">
                     <AlertCircle className="h-3.5 w-3.5" />
                     {warningCount} câu cần kiểm tra
                   </span>
                 ) : parsed.questions.length > 0 ? (
-                  <span className="inline-flex items-center gap-1 font-medium text-[#2D6A4F]">
+                  <span className="inline-flex items-center gap-1 font-medium text-status-save">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Hợp lệ
                   </span>
@@ -709,7 +709,7 @@ export function TextExamEditor({
             </div>
 
             {parsed.globalWarnings.length > 0 ? (
-              <div className="mb-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] p-3 text-xs text-[#B9382C]">
+              <div className="mb-3 rounded border border-accent-red/40 bg-accent-red-tint p-3 text-xs text-accent-red">
                 {parsed.globalWarnings.map((w, i) => (
                   <p key={i}>{w}</p>
                 ))}
@@ -733,17 +733,17 @@ export function TextExamEditor({
                     }}
                     className={`rounded border p-3 text-sm transition-colors duration-150 cursor-pointer ${
                       isActive
-                        ? "border-[#0F3D3E] bg-[#FFFDF9] ring-1 ring-[#0F3D3E]"
+                        ? "border-accent-teal bg-paper-sheet ring-1 ring-accent-teal"
                         : q.warnings.length > 0
-                          ? "border-[#B9382C]/50 bg-[#FDF0EE]/40 hover:border-[#B9382C]"
-                          : "border-[#E4DDD0] bg-[#FAF7F2] hover:border-[#CFC6B6]"
+                          ? "border-accent-red/50 bg-accent-red-tint/40 hover:border-accent-red"
+                          : "border-paper-rule bg-paper-canvas hover:border-paper-strong"
                     }`}
                   >
                     <div className="mb-1.5 flex items-center justify-between text-xs">
-                      <span className="font-mono-num font-semibold text-[#0F3D3E]">
+                      <span className="font-mono-num font-semibold text-accent-teal">
                         Câu {idx + 1} ({q.points}đ)
                       </span>
-                      <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] text-[#57534E]">
+                      <span className="rounded bg-paper-stone px-2 py-0.5 text-[11px] text-ink-secondary">
                         {q.type === "ESSAY"
                           ? "Tự luận"
                           : q.type === "MULTIPLE_CHOICE"
@@ -767,8 +767,8 @@ export function TextExamEditor({
                               key={`${q.clientId}-c-${cIdx}`}
                               className={`flex items-start gap-1.5 rounded border px-2 py-1.5 text-xs transition-colors ${
                                 c.isCorrect
-                                  ? "border-[#0F3D3E] bg-[#E6F0EF] text-[#0F3D3E]"
-                                  : "border-[#E4DDD0] bg-[#FFFDF9] text-[#1A1918]"
+                                  ? "border-accent-teal bg-accent-teal-tint text-accent-teal"
+                                  : "border-paper-rule bg-paper-sheet text-ink-primary"
                               }`}
                             >
                               <button
@@ -781,8 +781,8 @@ export function TextExamEditor({
                                 }
                                 className={`font-mono-num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border text-[11px] font-semibold transition-colors cursor-pointer ${
                                   c.isCorrect
-                                    ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                                    : "border-[#CFC6B6] bg-[#FAF7F2] text-[#57534E] hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+                                    ? "border-accent-teal bg-accent-teal text-on-accent"
+                                    : "border-paper-strong bg-paper-canvas text-ink-secondary hover:border-accent-teal hover:text-accent-teal"
                                 }`}
                               >
                                 {letter}
@@ -793,7 +793,7 @@ export function TextExamEditor({
                                   value={hasRichSyntax ? c.content : plainChoice}
                                   onChange={(e) => handleEditChoiceText(idx, cIdx, e.target.value)}
                                   aria-label={`Sửa phương án ${letter} câu ${idx + 1}`}
-                                  className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium text-inherit focus:bg-[#FFFDF9] focus:outline-none focus:ring-1 focus:ring-[#0F3D3E]"
+                                  className="w-full rounded bg-transparent px-1 py-0.5 text-xs font-medium text-inherit focus:bg-paper-sheet focus:outline-none focus:ring-1 focus:ring-accent-teal"
                                 />
                                 {hasRichSyntax ? (
                                   <MathContent html={c.content} className="px-1 text-xs" />
@@ -806,7 +806,7 @@ export function TextExamEditor({
                     ) : null}
 
                     {q.warnings.length > 0 ? (
-                      <p className="mt-2 text-xs text-[#B9382C]">{q.warnings.join(" ")}</p>
+                      <p className="mt-2 text-xs text-accent-red">{q.warnings.join(" ")}</p>
                     ) : null}
                   </div>
                 );
