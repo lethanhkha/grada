@@ -135,7 +135,60 @@ export default function TeacherClassDetailPage() {
         <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
           Thành viên ({cls.members.length})
         </h2>
-        <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
+        {/* Card dọc trên Mobile */}
+        <div className="space-y-2.5 md:hidden">
+          {cls.members.length === 0 ? (
+            <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-center text-sm text-[#57534E]">
+              Chưa có học sinh nào tham gia lớp.
+            </div>
+          ) : (
+            cls.members.map((m) => (
+              <div
+                key={m.id}
+                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3.5 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-[#1A1918]">{m.user.name}</p>
+                    <p className="truncate text-xs text-[#57534E]">{m.user.email}</p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
+                      m.status === "APPROVED"
+                        ? "bg-[#E8F3EC] text-[#2D6A4F]"
+                        : "bg-[#FEF3C7] text-[#B45309]"
+                    }`}
+                  >
+                    {m.status === "APPROVED" ? "Đã duyệt" : "Chờ duyệt"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-[#E4DDD0] pt-2">
+                  {m.status === "PENDING" ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => handleMemberAction(m.id, "APPROVED")}
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      Duyệt
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleMemberAction(m.id, "REMOVED")}
+                    className="text-[#B9382C]"
+                  >
+                    <UserX className="h-3.5 w-3.5" />
+                    Xóa
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               <tr>
@@ -200,7 +253,7 @@ export default function TeacherClassDetailPage() {
       </section>
 
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
             Bài thi đã giao ({cls.assignments.length})
           </h2>
@@ -208,7 +261,54 @@ export default function TeacherClassDetailPage() {
             + Giao đề từ kho đề thi
           </Link>
         </div>
-        <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
+
+        {/* Card dọc trên Mobile */}
+        <div className="space-y-3 md:hidden">
+          {cls.assignments.length === 0 ? (
+            <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6 text-center text-sm text-[#57534E]">
+              Chưa có bài thi nào được giao cho lớp này.
+            </div>
+          ) : (
+            cls.assignments.map((a) => (
+              <div
+                key={a.id}
+                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+              >
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-[#1A1918] break-words">{a.title}</p>
+                  <div className="font-mono-num flex flex-wrap items-center gap-3 text-xs text-[#57534E]">
+                    <span>{a.durationMinutes} phút</span>
+                    <span>{a._count.attempts} lượt làm</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E4DDD0] pt-2.5">
+                  <Link
+                    href={`/teacher/assignments/${a.id}`}
+                    className="inline-flex min-h-8 items-center rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-[#0F3D3E]"
+                  >
+                    Mở sổ chấm & thống kê
+                  </Link>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    title="Hủy giao bài cho lớp"
+                    onClick={() => {
+                      setUnassignTarget(a);
+                      setUnassignError(null);
+                      setForceText("");
+                    }}
+                    className="text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Hủy giao
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
               <tr>

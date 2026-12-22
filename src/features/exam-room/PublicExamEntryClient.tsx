@@ -175,6 +175,15 @@ export function PublicExamEntryClient() {
                   {starting ? "Đang vào phòng thi..." : "Bắt đầu làm bài ngay"}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
+
+                <div className="text-center">
+                  <Link
+                    href="/student"
+                    className="text-xs font-medium text-[#57534E] hover:text-[#0F3D3E] hover:underline"
+                  >
+                    ← Quay lại trang học sinh
+                  </Link>
+                </div>
               </form>
             ) : exam.allowGuest ? (
               <form onSubmit={handleStart} className="space-y-3.5">

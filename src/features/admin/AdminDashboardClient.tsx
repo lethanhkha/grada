@@ -98,7 +98,54 @@ export function AdminDashboardClient() {
               <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
                 Quản lý tài khoản ({users.length})
               </h1>
-              <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
+              {/* Card dọc trên Mobile */}
+              <div className="space-y-3 md:hidden">
+                {users.map((u) => (
+                  <div
+                    key={u.id}
+                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#1A1918]">{u.name}</p>
+                        <p className="truncate text-xs text-[#57534E]">{u.email}</p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
+                          u.isLocked
+                            ? "bg-[#FDF0EE] text-[#B9382C]"
+                            : "bg-[#E8F3EC] text-[#2D6A4F]"
+                        }`}
+                      >
+                        {u.isLocked ? "Đã khóa" : "Hoạt động"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-[#E4DDD0] pt-2.5">
+                      <span className="font-mono-num text-xs text-[#57534E]">{u.role}</span>
+                      {u.role !== "ADMIN" ? (
+                        <Button
+                          size="sm"
+                          variant={u.isLocked ? "secondary" : "danger"}
+                          disabled={togglingId === u.id}
+                          onClick={() => toggleLock(u)}
+                        >
+                          {u.isLocked ? (
+                            <>
+                              <Unlock className="h-3.5 w-3.5" /> Mở khóa
+                            </>
+                          ) : (
+                            <>
+                              <Lock className="h-3.5 w-3.5" /> Khóa
+                            </>
+                          )}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase text-[#57534E]">
                     <tr>
@@ -157,7 +204,26 @@ export function AdminDashboardClient() {
               <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
                 Nhật ký kiểm toán gần đây
               </h2>
-              <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
+              {/* Card dọc trên Mobile */}
+              <div className="space-y-2.5 md:hidden">
+                {logs.map((l) => (
+                  <div
+                    key={l.id}
+                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono-num font-semibold text-[#0F3D3E]">{l.action}</span>
+                      <span className="font-mono-num text-[11px] text-[#57534E]">
+                        {new Date(l.createdAt).toLocaleString("vi-VN")}
+                      </span>
+                    </div>
+                    <p className="truncate text-[#1A1918]">{l.actor?.email || "system"}</p>
+                    <p className="font-mono-num truncate text-[#57534E]">{l.target}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] font-semibold uppercase text-[#57534E]">
                     <tr>

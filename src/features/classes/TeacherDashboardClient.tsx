@@ -169,108 +169,183 @@ export function TeacherDashboardClient() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                <tr>
-                  <th className="px-4 py-3">Tên lớp</th>
-                  <th className="px-4 py-3">Sĩ số</th>
-                  <th className="px-4 py-3">Mã lớp</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E4DDD0]">
-                {classes.map((cls) => (
-                  <tr key={cls.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
-                    <td className="px-4 py-3.5 font-medium text-[#1A1918]">
-                      <Link
-                        href={`/teacher/classes/${cls.id}`}
-                        className="transition-colors duration-150 hover:text-[#0F3D3E] hover:underline"
+          <>
+            {/* Card dọc trên Mobile */}
+            <div className="space-y-3 md:hidden">
+              {classes.map((cls) => (
+                <div
+                  key={cls.id}
+                  className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Link
+                      href={`/teacher/classes/${cls.id}`}
+                      className="min-w-0 flex-1 text-sm font-semibold text-[#1A1918] hover:text-[#0F3D3E] hover:underline break-words"
+                    >
+                      {cls.name}
+                    </Link>
+                    <span
+                      className={`shrink-0 rounded px-2 py-0.5 text-[11px] font-medium ${
+                        cls.status === "ACTIVE"
+                          ? "bg-[#E8F3EC] text-[#2D6A4F]"
+                          : "bg-[#F2ECE1] text-[#57534E]"
+                      }`}
+                    >
+                      {cls.status === "ACTIVE" ? "Đang mở" : "Lưu trữ"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#57534E]">
+                    <span className="font-mono-num inline-flex items-center gap-1.5">
+                      <Users className="h-3.5 w-3.5 text-[#0F3D3E]" strokeWidth={1.75} />
+                      {cls._count.members} học sinh
+                    </span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-medium text-[#1A1918]">
+                        {cls.joinCode}
+                      </code>
+                      <button
+                        type="button"
+                        title="Sao chép link mời"
+                        onClick={() =>
+                          handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
+                        }
+                        className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
                       >
-                        {cls.name}
-                      </Link>
-                    </td>
-                    <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        {cls._count.members}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <div className="inline-flex items-center gap-1.5">
-                        <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-medium text-[#1A1918]">
-                          {cls.joinCode}
-                        </code>
-                        <button
-                          type="button"
-                          title="Sao chép link mời"
-                          onClick={() =>
-                            handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
-                          }
-                          className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
-                        >
-                          <AnimatePresence mode="wait" initial={false}>
-                            {copiedId === cls.id ? (
-                              <m.span
-                                key="copied"
-                                initial={{ scale: 0.75, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.75, opacity: 0 }}
-                                transition={FAST_TRANSITION}
-                                className="inline-flex"
-                              >
-                                <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
-                              </m.span>
-                            ) : (
-                              <m.span
-                                key="copy"
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                transition={FAST_TRANSITION}
-                                className="inline-flex"
-                              >
-                                <Copy className="h-3.5 w-3.5" />
-                              </m.span>
-                            )}
-                          </AnimatePresence>
-                        </button>
-                        <button
-                          type="button"
-                          title="Đổi mã lớp mới"
-                          disabled={rotatingId === cls.id}
-                          onClick={() => handleRotateCode(cls.id)}
-                          className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span
-                        className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
-                          cls.status === "ACTIVE"
-                            ? "bg-[#E8F3EC] text-[#2D6A4F]"
-                            : "bg-[#F2ECE1] text-[#57534E]"
-                        }`}
+                        {copiedId === cls.id ? (
+                          <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        title="Đổi mã lớp mới"
+                        disabled={rotatingId === cls.id}
+                        onClick={() => handleRotateCode(cls.id)}
+                        className="rounded p-1.5 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
                       >
-                        {cls.status === "ACTIVE" ? "Đang mở" : "Lưu trữ"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <Link
-                        href={`/teacher/classes/${cls.id}`}
-                        className="text-xs font-medium text-[#0F3D3E] hover:underline"
-                      >
-                        Xem chi tiết
-                      </Link>
-                    </td>
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-[#E4DDD0] pt-2.5">
+                    <Link
+                      href={`/teacher/classes/${cls.id}`}
+                      className="inline-flex w-full items-center justify-center rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 py-2 text-xs font-medium text-[#0F3D3E]"
+                    >
+                      Xem chi tiết lớp
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Bảng trên Tablet / Desktop */}
+            <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                  <tr>
+                    <th className="px-4 py-3">Tên lớp</th>
+                    <th className="px-4 py-3">Sĩ số</th>
+                    <th className="px-4 py-3">Mã lớp</th>
+                    <th className="px-4 py-3">Trạng thái</th>
+                    <th className="px-4 py-3 text-right">Hành động</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#E4DDD0]">
+                  {classes.map((cls) => (
+                    <tr key={cls.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
+                      <td className="px-4 py-3.5 font-medium text-[#1A1918]">
+                        <Link
+                          href={`/teacher/classes/${cls.id}`}
+                          className="transition-colors duration-150 hover:text-[#0F3D3E] hover:underline"
+                        >
+                          {cls.name}
+                        </Link>
+                      </td>
+                      <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          {cls._count.members}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="inline-flex items-center gap-1.5">
+                          <code className="font-mono-num rounded border border-[#E4DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-medium text-[#1A1918]">
+                            {cls.joinCode}
+                          </code>
+                          <button
+                            type="button"
+                            title="Sao chép link mời"
+                            onClick={() =>
+                              handleCopy(`${window.location.origin}/join/${cls.joinCode}`, cls.id)
+                            }
+                            className="rounded p-1 text-[#57534E] transition-colors duration-150 hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
+                          >
+                            <AnimatePresence mode="wait" initial={false}>
+                              {copiedId === cls.id ? (
+                                <m.span
+                                  key="copied"
+                                  initial={{ scale: 0.75, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0.75, opacity: 0 }}
+                                  transition={FAST_TRANSITION}
+                                  className="inline-flex"
+                                >
+                                  <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                </m.span>
+                              ) : (
+                                <m.span
+                                  key="copy"
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  exit={{ opacity: 0 }}
+                                  transition={FAST_TRANSITION}
+                                  className="inline-flex"
+                                >
+                                  <Copy className="h-3.5 w-3.5" />
+                                </m.span>
+                              )}
+                            </AnimatePresence>
+                          </button>
+                          <button
+                            type="button"
+                            title="Đổi mã lớp mới"
+                            disabled={rotatingId === cls.id}
+                            onClick={() => handleRotateCode(cls.id)}
+                            className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <span
+                          className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${
+                            cls.status === "ACTIVE"
+                              ? "bg-[#E8F3EC] text-[#2D6A4F]"
+                              : "bg-[#F2ECE1] text-[#57534E]"
+                          }`}
+                        >
+                          {cls.status === "ACTIVE" ? "Đang mở" : "Lưu trữ"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-right">
+                        <Link
+                          href={`/teacher/classes/${cls.id}`}
+                          className="text-xs font-medium text-[#0F3D3E] hover:underline"
+                        >
+                          Xem chi tiết
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 
