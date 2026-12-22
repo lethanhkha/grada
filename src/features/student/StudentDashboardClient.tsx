@@ -48,6 +48,8 @@ export function StudentDashboardClient() {
     text: string;
   } | null>(null);
   const [startingId, setStartingId] = React.useState<string | null>(null);
+  const joiningRef = React.useRef(false);
+  const startingRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -74,7 +76,8 @@ export function StudentDashboardClient() {
 
   const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joinCode.trim()) return;
+    if (!joinCode.trim() || joiningRef.current) return;
+    joiningRef.current = true;
     setJoining(true);
     setJoinMessage(null);
     try {
@@ -103,12 +106,16 @@ export function StudentDashboardClient() {
     } catch {
       setJoinMessage({ type: "err", text: "Không thể kết nối máy chủ." });
     } finally {
+      joiningRef.current = false;
       setJoining(false);
     }
   };
 
   const handleStartExam = async (assignmentId: string) => {
+    if (startingRef.current) return;
+    startingRef.current = true;
     setStartingId(assignmentId);
+    let navigating = false;
     try {
       const res = await fetch(`/api/v1/assignments/${assignmentId}/attempts`, {
         method: "POST",
@@ -121,11 +128,15 @@ export function StudentDashboardClient() {
         });
         return;
       }
+      navigating = true;
       router.push(`/student/exam/${data.attempt.id}`);
     } catch {
       setJoinMessage({ type: "err", text: "Không thể kết nối phòng thi." });
     } finally {
-      setStartingId(null);
+      if (!navigating) {
+        startingRef.current = false;
+        setStartingId(null);
+      }
     }
   };
 

@@ -32,6 +32,9 @@ export function TeacherDashboardClient() {
   const [requireApproval, setRequireApproval] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [rotatingId, setRotatingId] = React.useState<string | null>(null);
+  const rotatingRef = React.useRef(false);
+  const creatingRef = React.useRef(false);
 
   const fetchClasses = React.useCallback(async () => {
     setLoading(true);
@@ -62,14 +65,24 @@ export function TeacherDashboardClient() {
   };
 
   const handleRotateCode = async (id: string) => {
-    const res = await fetch(`/api/v1/classes/${id}/rotate-code`, { method: "POST" });
-    if (res.ok) {
-      fetchClasses();
+    if (rotatingRef.current) return;
+    rotatingRef.current = true;
+    setRotatingId(id);
+    try {
+      const res = await fetch(`/api/v1/classes/${id}/rotate-code`, { method: "POST" });
+      if (res.ok) {
+        await fetchClasses();
+      }
+    } finally {
+      rotatingRef.current = false;
+      setRotatingId(null);
     }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setSaving(true);
     setFormError(null);
     try {
@@ -91,6 +104,7 @@ export function TeacherDashboardClient() {
     } catch {
       setFormError("Lỗi kết nối máy chủ.");
     } finally {
+      creatingRef.current = false;
       setSaving(false);
     }
   };
@@ -225,8 +239,9 @@ export function TeacherDashboardClient() {
                         <button
                           type="button"
                           title="Đổi mã lớp mới"
+                          disabled={rotatingId === cls.id}
                           onClick={() => handleRotateCode(cls.id)}
-                          className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E]"
+                          className="rounded p-1 text-[#57534E] hover:bg-[#F2ECE1] hover:text-[#0F3D3E] disabled:opacity-40 cursor-pointer"
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
                         </button>

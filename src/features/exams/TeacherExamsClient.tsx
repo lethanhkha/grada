@@ -87,8 +87,12 @@ function TeacherExamsInner() {
   const [deleteTarget, setDeleteTarget] = React.useState<ExamSummary | null>(null);
   const [deleting, setDeleting] = React.useState(false);
   const [deleteError, setDeleteError] = React.useState<string | null>(null);
+  const [busyExamId, setBusyExamId] = React.useState<string | null>(null);
 
   const autoOpenedShareRef = React.useRef(false);
+  const busyRef = React.useRef(false);
+  const deletingRef = React.useRef(false);
+  const assigningRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -142,28 +146,54 @@ function TeacherExamsInner() {
   }, [load]);
 
   const handlePublishExisting = async (examId: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyExamId(examId);
     setActionMsg(null);
-    const res = await fetch(`/api/v1/exams/${examId}/publish`, { method: "POST" });
-    if (res.ok) {
-      await load();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setActionMsg(data?.error?.message || "Không thể xuất bản đề thi.");
+    try {
+      const res = await fetch(`/api/v1/exams/${examId}/publish`, { method: "POST" });
+      if (res.ok) {
+        await load();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setActionMsg(data?.error?.message || "Không thể xuất bản đề thi.");
+      }
+    } catch {
+      setActionMsg("Lỗi kết nối máy chủ.");
+    } finally {
+      busyRef.current = false;
+      setBusyExamId(null);
     }
   };
 
   const handleDuplicate = async (examId: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusyExamId(examId);
     setActionMsg(null);
-    const res = await fetch(`/api/v1/exams/${examId}/duplicate`, { method: "POST" });
-    if (res.ok) load();
+    try {
+      const res = await fetch(`/api/v1/exams/${examId}/duplicate`, { method: "POST" });
+      if (res.ok) {
+        await load();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setActionMsg(data?.error?.message || "Không thể tạo bản sao đề thi.");
+      }
+    } catch {
+      setActionMsg("Lỗi kết nối máy chủ.");
+    } finally {
+      busyRef.current = false;
+      setBusyExamId(null);
+    }
   };
 
   const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deletingRef.current) return;
     const hasHistory = (deleteTarget.assignmentCount ?? 0) > 0;
     if (hasHistory && forceConfirmText.trim().toUpperCase() !== "XOA") {
       return;
     }
+    deletingRef.current = true;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -182,6 +212,7 @@ function TeacherExamsInner() {
     } catch {
       setDeleteError("Lỗi kết nối máy chủ.");
     } finally {
+      deletingRef.current = false;
       setDeleting(false);
     }
   };
@@ -206,7 +237,8 @@ function TeacherExamsInner() {
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!assignModal) return;
+    if (!assignModal || assigningRef.current) return;
+    assigningRef.current = true;
     setAssigning(true);
     setAssignMsg(null);
     try {
@@ -243,6 +275,7 @@ function TeacherExamsInner() {
     } catch {
       setAssignMsg("Lỗi kết nối máy chủ.");
     } finally {
+      assigningRef.current = false;
       setAssigning(false);
     }
   };
@@ -314,132 +347,257 @@ function TeacherExamsInner() {
             description="Bấm 'Soạn đề thi mới' để ghép các câu hỏi từ ngân hàng và xuất bản đề."
           />
         ) : (
-          <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                <tr>
-                  <th className="px-4 py-3">Tên đề thi</th>
-                  <th className="px-4 py-3">Số câu</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Hành động</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E4DDD0]">
-                {exams.map((exam) => {
-                  const latestRev = exam.revisions[0];
-                  const firstShareCode = latestRev?.assignments?.find((a) => a.shareCode)?.shareCode;
-                  return (
-                    <tr key={exam.id} className="hover:bg-[#FAF7F2]/60">
-                      <td className="px-4 py-3.5 font-medium text-[#1A1918]">
-                        <div className="flex items-center gap-2">
+          <>
+            {/* Card list trên Mobile */}
+            <div className="space-y-3 md:hidden">
+              {exams.map((exam) => {
+                const latestRev = exam.revisions[0];
+                const firstShareCode = latestRev?.assignments?.find((a) => a.shareCode)?.shareCode;
+                return (
+                  <div
+                    key={exam.id}
+                    className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center gap-1.5 font-medium text-[#1A1918]">
                           {exam.isLocked ? (
-                            <Lock className="h-3.5 w-3.5 text-[#57534E]" />
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-[#57534E]" />
                           ) : null}
-                          <span>{exam.title}</span>
+                          <span className="break-words text-sm">{exam.title}</span>
                         </div>
-                      </td>
-                      <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
-                        {exam._count.questions} câu
-                      </td>
-                      <td className="px-4 py-3.5">
-                        {latestRev ? (
-                          <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
-                            Đã xuất bản v{latestRev.revisionNumber} ({latestRev.totalPoints}đ)
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-mono-num text-[#57534E]">
+                            {exam._count.questions} câu
                           </span>
-                        ) : (
-                          <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
-                            Bản nháp
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          {!latestRev ? (
-                            <>
-                              <Link
-                                href={`/teacher/exams/new?edit=${exam.id}`}
-                                title="Chỉnh sửa bản nháp"
-                                className="inline-flex h-8 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs font-medium text-[#1A1918] hover:border-[#CFC6B6] hover:bg-[#F2ECE1]/60"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                                Sửa
-                              </Link>
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => handlePublishExisting(exam.id)}
-                              >
-                                Xuất bản
-                              </Button>
-                            </>
+                          {latestRev ? (
+                            <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-[11px] font-medium text-[#2D6A4F]">
+                              Đã xuất bản v{latestRev.revisionNumber} ({latestRev.totalPoints}đ)
+                            </span>
                           ) : (
-                            <>
-                              {firstShareCode ? (
+                            <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                              Bản nháp
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 border-t border-[#E4DDD0] pt-3">
+                      {!latestRev ? (
+                        <>
+                          <Link
+                            href={`/teacher/exams/new?edit=${exam.id}`}
+                            className="inline-flex h-9 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FAF7F2] px-3 text-xs font-medium text-[#1A1918]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Sửa
+                          </Link>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            disabled={busyExamId === exam.id}
+                            onClick={() => handlePublishExisting(exam.id)}
+                          >
+                            {busyExamId === exam.id ? "Đang xử lý..." : "Xuất bản"}
+                          </Button>
+                        </>
+                      ) : (
+                        <>
+                          {firstShareCode ? (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => copyShareUrl(firstShareCode)}
+                            >
+                              {copiedCode === firstShareCode ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                  Đã chép
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  Chép link
+                                </>
+                              )}
+                            </Button>
+                          ) : null}
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => openShareOrAssignModal(exam, "link")}
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            Link thi
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={() => openShareOrAssignModal(exam, "class")}
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                            Giao lớp
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Tạo bản sao để chỉnh sửa"
+                        disabled={busyExamId === exam.id}
+                        onClick={() => handleDuplicate(exam.id)}
+                      >
+                        <CopyPlus className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title="Xóa đề thi"
+                        onClick={() => {
+                          setDeleteTarget(exam);
+                          setDeleteError(null);
+                          setForceConfirmText("");
+                        }}
+                        className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Bảng trên Tablet / Desktop */}
+            <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+                  <tr>
+                    <th className="px-4 py-3">Tên đề thi</th>
+                    <th className="px-4 py-3">Số câu</th>
+                    <th className="px-4 py-3">Trạng thái</th>
+                    <th className="px-4 py-3 text-right">Hành động</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4DDD0]">
+                  {exams.map((exam) => {
+                    const latestRev = exam.revisions[0];
+                    const firstShareCode = latestRev?.assignments?.find((a) => a.shareCode)?.shareCode;
+                    return (
+                      <tr key={exam.id} className="hover:bg-[#FAF7F2]/60">
+                        <td className="px-4 py-3.5 font-medium text-[#1A1918]">
+                          <div className="flex items-center gap-2">
+                            {exam.isLocked ? (
+                              <Lock className="h-3.5 w-3.5 text-[#57534E]" />
+                            ) : null}
+                            <span>{exam.title}</span>
+                          </div>
+                        </td>
+                        <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                          {exam._count.questions} câu
+                        </td>
+                        <td className="px-4 py-3.5">
+                          {latestRev ? (
+                            <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
+                              Đã xuất bản v{latestRev.revisionNumber} ({latestRev.totalPoints}đ)
+                            </span>
+                          ) : (
+                            <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                              Bản nháp
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                            {!latestRev ? (
+                              <>
+                                <Link
+                                  href={`/teacher/exams/new?edit=${exam.id}`}
+                                  title="Chỉnh sửa bản nháp"
+                                  className="inline-flex h-8 items-center gap-1 rounded border border-[#E4DDD0] bg-[#FFFDF9] px-2.5 text-xs font-medium text-[#1A1918] hover:border-[#CFC6B6] hover:bg-[#F2ECE1]/60"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  Sửa
+                                </Link>
                                 <Button
                                   size="sm"
                                   variant="secondary"
-                                  title="Sao chép nhanh link làm bài"
-                                  onClick={() => copyShareUrl(firstShareCode)}
+                                  disabled={busyExamId === exam.id}
+                                  onClick={() => handlePublishExisting(exam.id)}
                                 >
-                                  {copiedCode === firstShareCode ? (
-                                    <>
-                                      <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
-                                      Đã chép
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="h-3.5 w-3.5" />
-                                      Chép link
-                                    </>
-                                  )}
+                                  {busyExamId === exam.id ? "Đang xử lý..." : "Xuất bản"}
                                 </Button>
-                              ) : null}
-                              <Button
-                                size="sm"
-                                variant="secondary"
-                                onClick={() => openShareOrAssignModal(exam, "link")}
-                              >
-                                <Link2 className="h-3.5 w-3.5" />
-                                Link thi
-                              </Button>
-                              <Button
-                                size="sm"
-                                onClick={() => openShareOrAssignModal(exam, "class")}
-                              >
-                                <Send className="h-3.5 w-3.5" />
-                                Giao lớp
-                              </Button>
-                            </>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            title="Tạo bản sao để chỉnh sửa"
-                            onClick={() => handleDuplicate(exam.id)}
-                          >
-                            <CopyPlus className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            title="Xóa đề thi"
-                            onClick={() => {
-                              setDeleteTarget(exam);
-                              setDeleteError(null);
-                              setForceConfirmText("");
-                            }}
-                            className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                              </>
+                            ) : (
+                              <>
+                                {firstShareCode ? (
+                                  <Button
+                                    size="sm"
+                                    variant="secondary"
+                                    title="Sao chép nhanh link làm bài"
+                                    onClick={() => copyShareUrl(firstShareCode)}
+                                  >
+                                    {copiedCode === firstShareCode ? (
+                                      <>
+                                        <Check className="h-3.5 w-3.5 text-[#2D6A4F]" />
+                                        Đã chép
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Copy className="h-3.5 w-3.5" />
+                                        Chép link
+                                      </>
+                                    )}
+                                  </Button>
+                                ) : null}
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  onClick={() => openShareOrAssignModal(exam, "link")}
+                                >
+                                  <Link2 className="h-3.5 w-3.5" />
+                                  Link thi
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={() => openShareOrAssignModal(exam, "class")}
+                                >
+                                  <Send className="h-3.5 w-3.5" />
+                                  Giao lớp
+                                </Button>
+                              </>
+                            )}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              title="Tạo bản sao để chỉnh sửa"
+                              disabled={busyExamId === exam.id}
+                              onClick={() => handleDuplicate(exam.id)}
+                            >
+                              <CopyPlus className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              title="Xóa đề thi"
+                              onClick={() => {
+                                setDeleteTarget(exam);
+                                setDeleteError(null);
+                                setForceConfirmText("");
+                              }}
+                              className="hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 

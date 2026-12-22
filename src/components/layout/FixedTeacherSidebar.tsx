@@ -21,11 +21,11 @@ import { EXIT_TRANSITION, SHEET_TRANSITION, TAB_SPRING } from "@/lib/motion";
 import { signOut } from "@/server/auth/client";
 
 const TEACHER_NAV = [
-  { href: "/teacher", label: "Tổng quan", icon: LayoutDashboard, exact: true },
-  { href: "/teacher/classes", label: "Lớp học", icon: BookOpen, exact: false },
-  { href: "/teacher/questions", label: "Ngân hàng câu hỏi", icon: FolderKanban, exact: false },
-  { href: "/teacher/exams", label: "Đề thi", icon: FileText, exact: false },
-  { href: "/teacher/grading", label: "Chấm bài", icon: PenLine, exact: false, showBadge: true },
+  { href: "/teacher", label: "Tổng quan", shortLabel: "Tổng quan", icon: LayoutDashboard, exact: true },
+  { href: "/teacher/classes", label: "Lớp học", shortLabel: "Lớp học", icon: BookOpen, exact: false },
+  { href: "/teacher/questions", label: "Ngân hàng câu hỏi", shortLabel: "Câu hỏi", icon: FolderKanban, exact: false },
+  { href: "/teacher/exams", label: "Đề thi", shortLabel: "Đề thi", icon: FileText, exact: false },
+  { href: "/teacher/grading", label: "Chấm bài", shortLabel: "Chấm bài", icon: PenLine, exact: false, showBadge: true },
 ];
 
 export function FixedTeacherSidebar({
@@ -44,6 +44,15 @@ export function FixedTeacherSidebar({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   const initials = teacherName
     .split(" ")
@@ -160,7 +169,7 @@ export function FixedTeacherSidebar({
 
       <AnimatePresence>
         {mobileOpen ? (
-          <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div className="fixed inset-0 z-50 flex lg:hidden">
             <m.div
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
@@ -185,6 +194,42 @@ export function FixedTeacherSidebar({
       <aside className="hidden w-60 shrink-0 lg:sticky lg:top-0 lg:z-40 lg:block lg:h-screen">
         {navContent}
       </aside>
+
+      {/* Bottom Tab Bar cho Giảng viên trên Mobile */}
+      <nav
+        aria-label="Điều hướng nhanh giảng viên"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E4DDD0] bg-[#FFFDF9]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-[2px] lg:hidden"
+      >
+        <div className="grid grid-cols-5">
+          {TEACHER_NAV.map((item) => {
+            const isActive = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 border-t-2 px-1 py-1.5 text-[10px] font-medium transition-colors ${
+                  isActive
+                    ? "border-[#0F3D3E] text-[#0F3D3E]"
+                    : "border-transparent text-[#57534E]"
+                }`}
+              >
+                <span className="relative">
+                  <Icon className="h-4 w-4" strokeWidth={1.85} />
+                  {item.showBadge && pendingGradingCount > 0 ? (
+                    <span className="font-mono-num absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B9382C] px-1 text-[9px] font-bold leading-none text-[#FFFDF9]">
+                      {pendingGradingCount > 9 ? "9+" : pendingGradingCount}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="truncate">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </>
   );
 }

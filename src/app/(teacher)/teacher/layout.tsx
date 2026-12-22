@@ -38,7 +38,7 @@ export default async function TeacherLayout({
         emailVerified={principal.emailVerified}
         pendingGradingCount={pendingGradingCount}
       />
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+      <main className="min-w-0 flex-1 px-4 py-5 pb-24 sm:px-8 sm:py-8 lg:pb-8">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
     </div>

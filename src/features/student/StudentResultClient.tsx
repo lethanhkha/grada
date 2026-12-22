@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Eye,
+  EyeOff,
   ListChecks,
   PenLine,
   RotateCcw,
@@ -23,6 +25,7 @@ type ResultFilter = "all" | "correct" | "incorrect" | "unanswered" | "pending_ma
 
 type ResultPayload = {
   attemptId: string;
+  assignmentId?: string;
   assignmentTitle: string;
   className: string;
   studentName: string;
@@ -111,11 +114,23 @@ function outcomeBadge(outcome: QuestionOutcome): { label: string; cls: string } 
 
 export function StudentResultClient() {
   const { attemptId } = useParams<{ attemptId: string }>();
+  const router = useRouter();
   const [result, setResult] = React.useState<ResultPayload | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [showAnswers, setShowAnswers] = React.useState(false);
   const [filter, setFilter] = React.useState<ResultFilter>("all");
   const [mobileOmrOpen, setMobileOmrOpen] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
+  const [retryError, setRetryError] = React.useState<string | null>(null);
+  const [retryConfirmOpen, setRetryConfirmOpen] = React.useState(false);
+  const retryingRef = React.useRef(false);
+
+  React.useEffect(() => {
+    if (result?.canRetry && result.shareCode) {
+      router.prefetch(`/exam/${result.shareCode}`);
+    }
+  }, [result?.canRetry, result?.shareCode, router]);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -143,6 +158,51 @@ export function StudentResultClient() {
   if (error || !result) {
     return <ErrorState message={error || "Không tìm thấy kết quả."} onRetry={load} />;
   }
+
+  const handleRetryClick = () => {
+    if (retryingRef.current) return;
+    setRetryError(null);
+    if (result.shareCode) {
+      router.push(`/exam/${result.shareCode}`);
+      return;
+    }
+    if (result.assignmentId) {
+      setRetryConfirmOpen(true);
+    }
+  };
+
+  const handleConfirmClassRetry = async () => {
+    if (retryingRef.current || !result.assignmentId) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    setRetryError(null);
+    let navigating = false;
+    try {
+      const res = await fetch(`/api/v1/assignments/${result.assignmentId}/attempts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setRetryError(data?.error?.message || "Không thể bắt đầu lượt làm bài mới.");
+        return;
+      }
+      if (data?.attemptId) {
+        navigating = true;
+        router.push(`/student/exam/${data.attemptId}`);
+      } else {
+        setRetryError("Không nhận được mã lượt làm bài mới.");
+      }
+    } catch {
+      setRetryError("Lỗi kết nối máy chủ khi tạo lượt làm mới.");
+    } finally {
+      if (!navigating) {
+        retryingRef.current = false;
+        setRetrying(false);
+      }
+    }
+  };
 
   const scorePct =
     result.maxPoints > 0 ? Math.round((result.totalScore / result.maxPoints) * 100) : 0;
@@ -269,7 +329,7 @@ export function StudentResultClient() {
   ];
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 pb-24 lg:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={result.isGuest ? "/" : "/student"}
@@ -278,25 +338,16 @@ export function StudentResultClient() {
           <ArrowLeft className="h-3.5 w-3.5" />
           {result.isGuest ? "Về trang chủ Grada" : "Quay lại trang học sinh"}
         </Link>
-
-        {result.canRetry && result.shareCode ? (
-          <Link href={`/exam/${result.shareCode}`}>
-            <Button size="sm" variant="secondary">
-              <RotateCcw className="h-3.5 w-3.5" />
-              Làm lại bài thi
-            </Button>
-          </Link>
-        ) : null}
       </div>
 
       {/* Header tổng quan */}
-      <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-6">
+      <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-xs font-medium uppercase tracking-wider text-[#57534E]">
               {result.className}
             </p>
-            <h1 className="font-editorial text-2xl font-semibold text-[#1A1918]">
+            <h1 className="font-editorial text-xl font-semibold text-[#1A1918] sm:text-2xl">
               {result.assignmentTitle}
             </h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
@@ -317,7 +368,7 @@ export function StudentResultClient() {
             </div>
           </div>
 
-          <div className="text-right">
+          <div className="w-full border-t border-[#E4DDD0] pt-3 sm:w-auto sm:border-t-0 sm:pt-0 sm:text-right">
             <p className="text-xs uppercase tracking-wider text-[#57534E]">Tổng điểm</p>
             <p className="font-mono-num text-3xl font-bold text-[#0F3D3E]">
               {result.totalScore.toFixed(2)}{" "}
@@ -370,44 +421,129 @@ export function StudentResultClient() {
             </div>
           ) : null}
         </div>
+
+        {/* Hành động chính sau khi nộp bài */}
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-[#E4DDD0] pt-4">
+          <Button
+            type="button"
+            onClick={() => setShowAnswers((v) => !v)}
+            className="flex-1 sm:flex-none"
+          >
+            {showAnswers ? (
+              <>
+                <EyeOff className="h-4 w-4" />
+                {result.canViewCorrectAnswers ? "Ẩn đáp án chi tiết" : "Ẩn bài làm"}
+              </>
+            ) : (
+              <>
+                <Eye className="h-4 w-4" />
+                {result.canViewCorrectAnswers ? "Xem đáp án chi tiết" : "Xem lại bài làm"}
+              </>
+            )}
+          </Button>
+
+          {result.canRetry && (result.shareCode || result.assignmentId) ? (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={retrying}
+              onClick={handleRetryClick}
+              className="flex-1 sm:flex-none"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Làm lại bài thi
+            </Button>
+          ) : null}
+        </div>
+
+        {retryError ? (
+          <div className="mt-3 rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+            {retryError}
+          </div>
+        ) : null}
       </div>
 
-      {!result.canViewCorrectAnswers ? (
-        <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] px-4 py-3 text-sm text-[#57534E]">
-          Giảng viên đã thiết lập ẩn đáp án chi tiết cho bài thi này (hoặc chỉ hiện sau khi đóng
-          hạn nộp). Các phương án bạn đã chọn vẫn được hiển thị bên dưới.
-        </div>
-      ) : null}
+      {showAnswers ? (
+        <>
+          {!result.canViewCorrectAnswers ? (
+            <div className="rounded border border-[#E4DDD0] bg-[#F2ECE1] px-4 py-3 text-sm text-[#57534E]">
+              Giảng viên đã thiết lập ẩn đáp án chi tiết cho bài thi này (hoặc chỉ hiện sau khi đóng
+              hạn nộp). Các phương án bạn đã chọn vẫn được hiển thị bên dưới.
+            </div>
+          ) : null}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          {/* Thanh lọc câu hỏi */}
-          <div className="flex flex-wrap items-center gap-2">
-            {filterTabs.map((tab) => {
-              const active = filter === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
-                      : "border-[#E4DDD0] bg-[#FFFDF9] text-[#57534E] hover:border-[#CFC6B6]"
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  <span
-                    className={`font-mono-num rounded px-1 text-[11px] ${
-                      active ? "bg-[#FFFDF9]/20 text-[#FFFDF9]" : "bg-[#F2ECE1] text-[#1A1918]"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-8">
+              {/* Thanh lọc câu hỏi phân màu rõ ràng */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
+                {filterTabs.map((tab) => {
+                  const active = filter === tab.id;
+                  const tabStyles: Record<
+                    ResultFilter,
+                    { active: string; inactive: string; countActive: string; countInactive: string }
+                  > = {
+                    all: {
+                      active: "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]",
+                      inactive: "border-[#CFC6B6] bg-[#FFFDF9] text-[#1A1918] hover:bg-[#F2ECE1]",
+                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
+                      countInactive: "bg-[#F2ECE1] text-[#1A1918]",
+                    },
+                    correct: {
+                      active: "border-[#2D6A4F] bg-[#2D6A4F] text-[#FFFDF9]",
+                      inactive:
+                        "border-[#2D6A4F]/40 bg-[#E8F3EC] text-[#2D6A4F] hover:bg-[#2D6A4F]/15",
+                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
+                      countInactive: "bg-[#2D6A4F]/15 text-[#2D6A4F]",
+                    },
+                    incorrect: {
+                      active: "border-[#B9382C] bg-[#B9382C] text-[#FFFDF9]",
+                      inactive:
+                        "border-[#B9382C]/40 bg-[#FDF0EE] text-[#B9382C] hover:bg-[#B9382C]/15",
+                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
+                      countInactive: "bg-[#B9382C]/15 text-[#B9382C]",
+                    },
+                    unanswered: {
+                      active: "border-[#57534E] bg-[#57534E] text-[#FFFDF9]",
+                      inactive:
+                        "border-[#CFC6B6] bg-[#F2ECE1] text-[#57534E] hover:bg-[#E4DDD0]",
+                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
+                      countInactive: "bg-[#FFFDF9] text-[#57534E]",
+                    },
+                    pending_manual: {
+                      active: "border-[#B45309] bg-[#B45309] text-[#FFFDF9]",
+                      inactive:
+                        "border-[#B45309]/40 bg-[#FEF3C7] text-[#B45309] hover:bg-[#B45309]/15",
+                      countActive: "bg-[#FFFDF9]/20 text-[#FFFDF9]",
+                      countInactive: "bg-[#B45309]/15 text-[#B45309]",
+                    },
+                  };
+                  const st = tabStyles[tab.id];
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFilter(tab.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        active ? st.active : st.inactive
+                      }`}
+                    >
+                      {tab.id === "correct" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      ) : tab.id === "incorrect" ? (
+                        <XCircle className="h-3.5 w-3.5 shrink-0" />
+                      ) : null}
+                      <span>{tab.label}</span>
+                      <span
+                        className={`font-mono-num rounded px-1.5 py-0.5 text-[11px] leading-none ${
+                          active ? st.countActive : st.countInactive
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
           {filteredQuestions.length === 0 ? (
             <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-8 text-center text-sm text-[#57534E]">
@@ -497,7 +633,7 @@ export function StudentResultClient() {
                         return (
                           <div
                             key={c.id}
-                            className={`flex items-start justify-between gap-3 rounded border px-3 py-2.5 text-sm ${rowCls}`}
+                            className={`flex flex-col gap-1.5 rounded border px-3 py-2.5 text-sm sm:flex-row sm:items-start sm:justify-between sm:gap-3 ${rowCls}`}
                           >
                             <div className="flex min-w-0 flex-1 items-start gap-2.5">
                               <span
@@ -512,7 +648,7 @@ export function StudentResultClient() {
                             </div>
 
                             {statusTag || (result.canViewCorrectAnswers && isCorrect) ? (
-                              <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                              <div className="flex shrink-0 items-center gap-1.5 pl-8 pt-0.5 sm:pl-0">
                                 {statusTag ? (
                                   <span className={`text-[11px] font-semibold ${statusTag.cls}`}>
                                     {statusTag.text}
@@ -550,7 +686,7 @@ export function StudentResultClient() {
       </div>
 
       {/* Nút mở bảng đáp án trên Mobile */}
-      <div className="fixed bottom-4 right-4 z-30 lg:hidden">
+      <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 lg:hidden">
         <Button onClick={() => setMobileOmrOpen(true)}>
           <ListChecks className="h-4 w-4" />
           Bảng đáp án ({result.summary.totalQuestions})
@@ -563,6 +699,45 @@ export function StudentResultClient() {
         title="Bảng đáp án bài làm"
       >
         {omrPanel}
+      </Modal>
+        </>
+      ) : null}
+
+      <Modal
+        open={retryConfirmOpen}
+        onClose={() => {
+          if (!retrying) setRetryConfirmOpen(false);
+        }}
+        title="Bắt đầu lượt làm bài mới?"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={retrying}
+              onClick={() => setRetryConfirmOpen(false)}
+            >
+              Để sau
+            </Button>
+            <Button disabled={retrying} onClick={() => void handleConfirmClassRetry()}>
+              {retrying ? "Đang vào phòng thi..." : "Bắt đầu làm bài ngay"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-[#1A1918]">
+          <p>
+            Bạn sắp bắt đầu một lượt làm bài mới cho đề{" "}
+            <strong>{result.assignmentTitle}</strong> ({result.summary.totalQuestions} câu hỏi).
+          </p>
+          <p className="text-xs text-[#57534E]">
+            Đồng hồ đếm ngược sẽ bắt đầu tính ngay khi bạn bấm &ldquo;Bắt đầu làm bài ngay&rdquo;.
+          </p>
+          {retryError ? (
+            <div className="rounded border border-[#B9382C]/40 bg-[#FDF0EE] px-3 py-2 text-xs text-[#B9382C]">
+              {retryError}
+            </div>
+          ) : null}
+        </div>
       </Modal>
     </div>
   );

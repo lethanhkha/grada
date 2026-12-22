@@ -207,6 +207,7 @@ export function TextExamEditor({
   const [uploadingImg, setUploadingImg] = React.useState(false);
   const [imgError, setImgError] = React.useState<string | null>(null);
   const [activeQuestionIdx, setActiveQuestionIdx] = React.useState<number | null>(null);
+  const [mobileTab, setMobileTab] = React.useState<"editor" | "preview">("editor");
 
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const highlightRef = React.useRef<HTMLPreElement | null>(null);
@@ -462,8 +463,8 @@ export function TextExamEditor({
       ) : null}
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-col gap-2 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible sm:pb-0 [&>button]:shrink-0">
           <Button
             type="button"
             size="sm"
@@ -593,16 +594,42 @@ export function TextExamEditor({
         </div>
       ) : null}
 
+      {/* Tab chuyển nhanh Soạn thảo / Xem trước trên Mobile */}
+      <div className="grid grid-cols-2 gap-1 rounded border border-[#E4DDD0] bg-[#F2ECE1] p-1 lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileTab("editor")}
+          className={`rounded px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            mobileTab === "editor"
+              ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
+              : "text-[#57534E]"
+          }`}
+        >
+          Soạn thảo
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileTab("preview")}
+          className={`rounded px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+            mobileTab === "preview"
+              ? "bg-[#FFFDF9] text-[#0F3D3E] shadow-xs"
+              : "text-[#57534E]"
+          }`}
+        >
+          Xem trước ({parsed.questions.length} câu)
+        </button>
+      </div>
+
       {/* Split Screen */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        <div className={`lg:col-span-6 ${mobileTab === "editor" ? "block" : "hidden lg:block"}`}>
           <div className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3">
             <div className="mb-2 flex items-center justify-between text-xs text-[#57534E]">
               <span className="font-medium text-[#1A1918]">Trình soạn thảo văn bản đề thi</span>
-              <span>Hỗ trợ tô màu cú pháp & dán ảnh Ctrl+V</span>
+              <span className="hidden sm:inline">Hỗ trợ tô màu cú pháp & dán ảnh Ctrl+V</span>
             </div>
 
-            <div className="flex h-[520px] overflow-hidden rounded border border-[#E4DDD0] bg-[#FAF7F2] focus-within:ring-2 focus-within:ring-[#0F3D3E]">
+            <div className="flex h-[420px] overflow-hidden rounded border border-[#E4DDD0] bg-[#FAF7F2] focus-within:ring-2 focus-within:ring-[#0F3D3E] sm:h-[520px]">
               {/* Gutter line numbers */}
               <div
                 ref={gutterRef}
@@ -646,8 +673,8 @@ export function TextExamEditor({
           </div>
         </div>
 
-        <div className="lg:col-span-6">
-          <div className="flex h-full flex-col rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4">
+        <div className={`lg:col-span-6 ${mobileTab === "preview" ? "block" : "hidden lg:block"}`}>
+          <div className="flex h-full flex-col rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3 sm:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E4DDD0] pb-3">
               <div className="flex items-center gap-3 text-xs">
                 <span className="font-mono-num font-semibold text-[#0F3D3E]">
@@ -689,7 +716,7 @@ export function TextExamEditor({
               </div>
             ) : null}
 
-            <div className="max-h-[500px] flex-1 space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-[460px] flex-1 space-y-3 overflow-y-auto pr-1 sm:max-h-[500px]">
               {parsed.questions.map((q, idx) => {
                 const isActive = activeQuestionIdx === idx;
                 return (

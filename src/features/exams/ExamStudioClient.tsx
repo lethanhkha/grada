@@ -73,6 +73,7 @@ function ExamStudioInner() {
   const [loadingEdit, setLoadingEdit] = React.useState(Boolean(editExamId));
   const [saveError, setSaveError] = React.useState<string | null>(null);
   const [filterMode, setFilterMode] = React.useState<"all" | "warnings">("all");
+  const savingRef = React.useRef(false);
   const [highlightedClientId, setHighlightedClientId] = React.useState<string | null>(null);
   const warningCursorRef = React.useRef<number>(-1);
   const highlightTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -262,7 +263,10 @@ function ExamStudioInner() {
       return;
     }
 
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
+    let navigating = false;
     try {
       const endpoint = editExamId ? `/api/v1/exams/${editExamId}` : "/api/v1/exams/compose";
       const method = editExamId ? "PATCH" : "POST";
@@ -312,13 +316,17 @@ function ExamStudioInner() {
         setSaveError(data?.error?.message || "Không thể lưu đề thi.");
         return;
       }
+      navigating = true;
       const savedExamId = data?.exam?.id ?? editExamId;
       router.push(publishNow && savedExamId ? `/teacher/exams?share=${savedExamId}` : "/teacher/exams");
       router.refresh();
     } catch {
       setSaveError("Lỗi kết nối máy chủ khi lưu đề thi.");
     } finally {
-      setSaving(false);
+      if (!navigating) {
+        savingRef.current = false;
+        setSaving(false);
+      }
     }
   };
 

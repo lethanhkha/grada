@@ -36,13 +36,13 @@ export function StudentHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E4DDD0] bg-[#FFFDF9]/95 backdrop-blur-[2px]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-8">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-8">
           <GradaWordmark href="/student" />
-          <nav className="flex items-center gap-5" aria-label="Điều hướng học sinh">
+          <nav className="flex items-center gap-3 sm:gap-5" aria-label="Điều hướng học sinh">
             <Link
               href="/student"
-              className={`py-5 text-sm font-medium transition-colors duration-150 ${
+              className={`whitespace-nowrap py-4 text-xs font-medium transition-colors duration-150 sm:py-5 sm:text-sm ${
                 pathname === "/student"
                   ? "border-b-2 border-[#0F3D3E] text-[#0F3D3E]"
                   : "text-[#57534E] hover:text-[#1A1918]"
@@ -53,7 +53,7 @@ export function StudentHeader({
           </nav>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {studentRole === "TEACHER" || studentRole === "ADMIN" ? (
             <Link
               href="/teacher"

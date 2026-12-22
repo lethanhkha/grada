@@ -42,6 +42,7 @@ export function PublicExamEntryClient() {
   const [guestNote, setGuestNote] = React.useState("");
   const [starting, setStarting] = React.useState(false);
   const [startError, setStartError] = React.useState<string | null>(null);
+  const startingRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -68,8 +69,11 @@ export function PublicExamEntryClient() {
 
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (startingRef.current) return;
+    startingRef.current = true;
     setStartError(null);
     setStarting(true);
+    let navigating = false;
     try {
       const res = await fetch(`/api/v1/public/exams/${shareCode}/start`, {
         method: "POST",
@@ -83,11 +87,15 @@ export function PublicExamEntryClient() {
         setStartError(data?.error?.message || "Không thể bắt đầu làm bài.");
         return;
       }
+      navigating = true;
       router.push(`/student/exam/${data.attemptId}`);
     } catch {
       setStartError("Lỗi kết nối phòng thi.");
     } finally {
-      setStarting(false);
+      if (!navigating) {
+        startingRef.current = false;
+        setStarting(false);
+      }
     }
   };
 
@@ -103,12 +111,12 @@ export function PublicExamEntryClient() {
         ) : error || !exam ? (
           <ErrorState message={error || "Không tìm thấy bài thi."} onRetry={load} />
         ) : (
-          <div className="animate-paper-settle rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-6 sm:p-8 space-y-5">
+          <div className="animate-paper-settle rounded border border-[#E4DDD0] border-t-2 border-t-[#0F3D3E] bg-[#FFFDF9] p-5 sm:p-8 space-y-5">
             <div>
               <p className="font-mono-num text-xs font-medium text-[#0F3D3E]">
                 MÃ ĐỀ THI · {exam.shareCode}
               </p>
-              <h1 className="mt-1.5 font-editorial text-2xl font-semibold text-[#1A1918]">
+              <h1 className="mt-1.5 font-editorial text-xl sm:text-2xl font-semibold text-[#1A1918]">
                 {exam.title}
               </h1>
               <p className="mt-1 text-xs text-[#57534E]">

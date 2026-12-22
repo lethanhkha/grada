@@ -341,6 +341,7 @@ export const gradingService = {
 
     return {
       attemptId: attempt.id,
+      assignmentId: attempt.assignmentId,
       assignmentTitle: attempt.assignment.title,
       className: attempt.assignment.class?.name ?? "Link thi trực tiếp",
       studentName: attempt.student.name,

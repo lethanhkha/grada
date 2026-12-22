@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, KeyRound, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
@@ -45,8 +46,14 @@ export function UserProfilePopover({
 }) {
   const router = useRouter();
   const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const popoverRef = React.useRef<HTMLDivElement | null>(null);
 
+  const [mounted, setMounted] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
   const [tab, setTab] = React.useState<"profile" | "security">("profile");
   const [details, setDetails] = React.useState<ProfileDetails | null>(null);
   const [loadingDetails, setLoadingDetails] = React.useState(false);
@@ -74,7 +81,12 @@ export function UserProfilePopover({
       if (e.key === "Escape") setOpen(false);
     };
     const onPointerDown = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
@@ -191,8 +203,8 @@ export function UserProfilePopover({
 
   const positionClass =
     placement === "top-left"
-      ? "inset-x-4 bottom-4 sm:inset-auto sm:bottom-[68px] sm:left-3"
-      : "inset-x-4 bottom-4 sm:inset-auto sm:right-4 sm:top-[70px]";
+      ? "inset-x-3 bottom-3 sm:inset-auto sm:bottom-[68px] sm:left-3"
+      : "inset-x-3 bottom-3 sm:inset-auto sm:right-4 sm:top-[70px]";
 
   const motionOffset = placement === "top-left" ? 6 : -6;
   const verified = details?.emailVerified ?? emailVerified;
@@ -214,18 +226,36 @@ export function UserProfilePopover({
         {children}
       </button>
 
-      <AnimatePresence>
-        {open ? (
-          <m.div
-            key="profile-popover"
-            role="dialog"
-            aria-label="Hồ sơ người dùng"
-            initial={{ opacity: 0, y: motionOffset, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: motionOffset / 2, scale: 0.985, transition: EXIT_TRANSITION }}
-            transition={PAPER_TRANSITION}
-            className={`fixed z-50 ${positionClass} sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
-          >
+      {mounted
+        ? createPortal(
+            <AnimatePresence>
+              {open ? (
+                <>
+                  <m.div
+                    key="profile-mobile-backdrop"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                    onClick={() => setOpen(false)}
+                    className="fixed inset-0 z-50 bg-[#1A1918]/35 sm:hidden"
+                  />
+                  <m.div
+                    ref={popoverRef}
+                    key="profile-popover"
+                    role="dialog"
+                    aria-label="Hồ sơ người dùng"
+                    initial={{ opacity: 0, y: motionOffset, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{
+                      opacity: 0,
+                      y: motionOffset / 2,
+                      scale: 0.985,
+                      transition: EXIT_TRANSITION,
+                    }}
+                    transition={PAPER_TRANSITION}
+                    className={`fixed z-50 ${positionClass} max-h-[85dvh] overflow-y-auto sm:w-[356px] rounded border border-[#E4DDD0] bg-[#FFFDF9] shadow-[0_12px_32px_rgba(26,25,24,0.14)]`}
+                  >
             {/* Header */}
             <div className="flex items-start justify-between gap-3 border-b border-[#E4DDD0] bg-[#FAF7F2] px-4 py-3.5">
               <div className="flex min-w-0 items-center gap-3">
@@ -424,9 +454,13 @@ export function UserProfilePopover({
                 <span>Đăng xuất</span>
               </button>
             </div>
-          </m.div>
-        ) : null}
-      </AnimatePresence>
+                  </m.div>
+                </>
+              ) : null}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

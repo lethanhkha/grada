@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono, Newsreader } from "next/font/google";
 import { MotionProvider } from "@/components/ui/MotionProvider";
 import "./globals.css";
@@ -34,6 +34,13 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#FAF7F2",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -44,7 +51,7 @@ export default function RootLayout({
       lang="vi"
       className={`${newsreader.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#FAF7F2] text-[#1A1918] antialiased">
+      <body className="min-h-screen overflow-x-clip bg-[#FAF7F2] text-[#1A1918] antialiased">
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

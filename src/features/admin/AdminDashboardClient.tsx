@@ -28,6 +28,8 @@ export function AdminDashboardClient() {
   const [logs, setLogs] = React.useState<AuditItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [togglingId, setTogglingId] = React.useState<string | null>(null);
+  const togglingRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -57,12 +59,20 @@ export function AdminDashboardClient() {
   }, [load]);
 
   const toggleLock = async (user: AdminUser) => {
-    const res = await fetch(`/api/v1/admin/users/${user.id}/lock`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isLocked: !user.isLocked }),
-    });
-    if (res.ok) load();
+    if (togglingRef.current) return;
+    togglingRef.current = true;
+    setTogglingId(user.id);
+    try {
+      const res = await fetch(`/api/v1/admin/users/${user.id}/lock`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isLocked: !user.isLocked }),
+      });
+      if (res.ok) await load();
+    } finally {
+      togglingRef.current = false;
+      setTogglingId(null);
+    }
   };
 
   return (
@@ -121,6 +131,7 @@ export function AdminDashboardClient() {
                             <Button
                               size="sm"
                               variant={u.isLocked ? "secondary" : "danger"}
+                              disabled={togglingId === u.id}
                               onClick={() => toggleLock(u)}
                             >
                               {u.isLocked ? (

@@ -76,6 +76,9 @@ export function QuestionBankClient({
   }));
   const [saving, setSaving] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [deletingId, setDeletingId] = React.useState<string | null>(null);
+  const creatingRef = React.useRef(false);
+  const deletingRef = React.useRef(false);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -132,6 +135,8 @@ export function QuestionBankClient({
       return;
     }
 
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setSaving(true);
     setFormError(null);
     try {
@@ -165,13 +170,22 @@ export function QuestionBankClient({
     } catch {
       setFormError("Lỗi kết nối máy chủ.");
     } finally {
+      creatingRef.current = false;
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/v1/questions/${id}`, { method: "DELETE" });
-    if (res.ok) load();
+    if (deletingRef.current) return;
+    deletingRef.current = true;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/v1/questions/${id}`, { method: "DELETE" });
+      if (res.ok) await load();
+    } finally {
+      deletingRef.current = false;
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -289,8 +303,9 @@ export function QuestionBankClient({
                   <button
                     type="button"
                     title="Xóa câu hỏi"
+                    disabled={deletingId === q.id}
                     onClick={() => handleDelete(q.id)}
-                    className="rounded p-1.5 text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C]"
+                    className="rounded p-1.5 text-[#57534E] hover:bg-[#FDF0EE] hover:text-[#B9382C] disabled:opacity-40 cursor-pointer"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
