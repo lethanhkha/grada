@@ -23,9 +23,19 @@ import { ErrorState, LoadingSkeleton } from "@/components/ui/States";
 type QuestionOutcome = "correct" | "incorrect" | "unanswered" | "pending_manual" | "hidden";
 type ResultFilter = "all" | "correct" | "incorrect" | "unanswered" | "pending_manual";
 
+type SiblingAttemptItem = {
+  id: string;
+  attemptNumber: number;
+  totalScore: number;
+  submittedAt: string | null;
+  status: string;
+};
+
 type ResultPayload = {
   attemptId: string;
   assignmentId?: string;
+  attemptNumber?: number;
+  siblingAttempts?: SiblingAttemptItem[];
   assignmentTitle: string;
   className: string;
   studentName: string;
@@ -365,6 +375,11 @@ export function StudentResultClient() {
                   {result.status === "GRADED" ? "Đã hoàn tất chấm điểm" : "Đang chờ chấm tự luận"}
                 </strong>
               </span>
+              {result.attemptNumber ? (
+                <span className="font-mono-num rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-semibold text-[#1A1918]">
+                  Lần làm #{result.attemptNumber}
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -379,6 +394,35 @@ export function StudentResultClient() {
             <p className="font-mono-num text-xs text-[#57534E]">Đạt {scorePct}%</p>
           </div>
         </div>
+
+        {(result.siblingAttempts?.length ?? 0) > 1 ? (
+          <div className="mt-4 border-t border-[#E4DDD0] pt-3">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#57534E]">
+              Chuyển nhanh giữa các lần làm ({result.siblingAttempts!.length} lượt)
+            </p>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar sm:flex-wrap sm:overflow-visible">
+              {result.siblingAttempts!.map((sib) => {
+                const isCurrent = sib.id === result.attemptId;
+                return (
+                  <button
+                    key={sib.id}
+                    type="button"
+                    onClick={() => {
+                      if (!isCurrent) router.push(`/student/results/${sib.id}`);
+                    }}
+                    className={`font-mono-num shrink-0 rounded border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      isCurrent
+                        ? "border-[#0F3D3E] bg-[#0F3D3E] text-[#FFFDF9]"
+                        : "border-[#E4DDD0] bg-[#FAF7F2] text-[#1A1918] hover:border-[#0F3D3E] hover:text-[#0F3D3E]"
+                    }`}
+                  >
+                    Lần {sib.attemptNumber} · {sib.totalScore.toFixed(2)}đ
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
 
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#E4DDD0] pt-4 sm:grid-cols-4">
           {result.canViewCorrectAnswers ? (

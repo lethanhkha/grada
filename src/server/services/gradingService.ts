@@ -56,13 +56,199 @@ export function canViewCorrectAnswers(
   return false;
 }
 
+export type StudentSummaryDTO = {
+  studentId: string;
+  name: string;
+  email: string;
+  isGuest: boolean;
+  attemptCount: number;
+  bestScore: number;
+  latestScore: number;
+  averageScore: number;
+  avgDurationSeconds: number | null;
+  latestSubmittedAt: string | null;
+  attempts: Array<{
+    id: string;
+    attemptNumber: number;
+    totalScore: number;
+    autoScore: number;
+    manualScore: number | null;
+    status: AttemptStatus;
+    durationSeconds: number | null;
+    submittedAt: string | null;
+  }>;
+};
+
+export type QuestionAnalyticsDTO = {
+  questionId: string;
+  orderIndex: number;
+  type: QuestionType;
+  points: number;
+  contentPreview: string;
+  correctCount: number;
+  incorrectCount: number;
+  unansweredCount: number;
+  correctRate: number;
+};
+
+export function buildStudentSummaries(
+  attempts: Array<{
+    id: string;
+    studentId: string;
+    attemptNumber: number;
+    status: AttemptStatus;
+    startedAt: Date;
+    submittedAt: Date | null;
+    autoScore: number | null;
+    manualScore: number | null;
+    totalScore: number | null;
+    student: { id: string; name: string; email: string; isGuest: boolean };
+  }>
+): StudentSummaryDTO[] {
+  const byStudent = new Map<string, StudentSummaryDTO>();
+
+  for (const a of attempts) {
+    const durationSeconds = a.submittedAt
+      ? Math.max(0, Math.floor((a.submittedAt.getTime() - a.startedAt.getTime()) / 1000))
+      : null;
+    const score = a.totalScore ?? 0;
+
+    let entry = byStudent.get(a.studentId);
+    if (!entry) {
+      entry = {
+        studentId: a.studentId,
+        name: a.student.name,
+        email: a.student.email,
+        isGuest: a.student.isGuest,
+        attemptCount: 0,
+        bestScore: score,
+        latestScore: score,
+        averageScore: 0,
+        avgDurationSeconds: null,
+        latestSubmittedAt: null,
+        attempts: [],
+      };
+      byStudent.set(a.studentId, entry);
+    }
+
+    entry.attempts.push({
+      id: a.id,
+      attemptNumber: a.attemptNumber,
+      totalScore: score,
+      autoScore: a.autoScore ?? 0,
+      manualScore: a.manualScore,
+      status: a.status,
+      durationSeconds,
+      submittedAt: a.submittedAt?.toISOString() ?? null,
+    });
+  }
+
+  const summaries: StudentSummaryDTO[] = [];
+  for (const entry of byStudent.values()) {
+    entry.attempts.sort((x, y) => y.attemptNumber - x.attemptNumber);
+    entry.attemptCount = entry.attempts.length;
+    const scores = entry.attempts.map((x) => x.totalScore);
+    entry.bestScore = Number(Math.max(...scores).toFixed(2));
+    entry.latestScore = Number(entry.attempts[0]!.totalScore.toFixed(2));
+    entry.averageScore = Number(
+      (scores.reduce((acc, v) => acc + v, 0) / scores.length).toFixed(2)
+    );
+    entry.latestSubmittedAt = entry.attempts[0]?.submittedAt ?? null;
+    const durations = entry.attempts
+      .map((x) => x.durationSeconds)
+      .filter((d): d is number => d !== null);
+    entry.avgDurationSeconds =
+      durations.length > 0
+        ? Math.round(durations.reduce((acc, d) => acc + d, 0) / durations.length)
+        : null;
+    summaries.push(entry);
+  }
+
+  summaries.sort((a, b) => b.bestScore - a.bestScore || b.attemptCount - a.attemptCount);
+  return summaries;
+}
+
+export function buildQuestionAnalytics(
+  questions: Array<{
+    id: string;
+    orderIndex: number;
+    type: QuestionType;
+    points: number;
+    contentHtml: string;
+    choices: Array<{ id: string; isCorrect: boolean }>;
+  }>,
+  attempts: Array<{
+    answers: Array<{ revisionQuestionId: string; selectedChoiceIds: string[] }>;
+  }>
+): QuestionAnalyticsDTO[] {
+  const answerLookup = attempts.map(
+    (a) => new Map(a.answers.map((ans) => [ans.revisionQuestionId, ans.selectedChoiceIds]))
+  );
+
+  return questions
+    .filter((q) => q.type !== QuestionType.ESSAY)
+    .map((q) => {
+      const correctIds = q.choices.filter((c) => c.isCorrect).map((c) => c.id);
+      let correctCount = 0;
+      let incorrectCount = 0;
+      let unansweredCount = 0;
+
+      for (const ansMap of answerLookup) {
+        const selected = ansMap.get(q.id) ?? [];
+        if (selected.length === 0) {
+          unansweredCount += 1;
+        } else {
+          const earned = gradeObjectiveQuestion({
+            type: q.type,
+            points: q.points,
+            correctChoiceIds: correctIds,
+            selectedChoiceIds: selected,
+          });
+          if (q.points > 0 && earned >= q.points) {
+            correctCount += 1;
+          } else {
+            incorrectCount += 1;
+          }
+        }
+      }
+
+      const total = attempts.length;
+      const correctRate = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+      const plain = q.contentHtml
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&lt;/gi, "<")
+        .replace(/&gt;/gi, ">")
+        .replace(/\s+/g, " ")
+        .trim();
+      const contentPreview = plain.length > 110 ? `${plain.slice(0, 107)}...` : plain || "(Câu hỏi hình ảnh)";
+
+      return {
+        questionId: q.id,
+        orderIndex: q.orderIndex,
+        type: q.type,
+        points: q.points,
+        contentPreview,
+        correctCount,
+        incorrectCount,
+        unansweredCount,
+        correctRate,
+      };
+    });
+}
+
 export const gradingService = {
   async listTeacherGradingOverview(principal: Principal) {
     if (principal.role !== Role.TEACHER && principal.role !== Role.ADMIN) {
       throw new AppError("FORBIDDEN", "Chỉ giảng viên mới xem được danh sách chấm bài.", 403);
     }
     return prisma.assignment.findMany({
-      where: { class: { ownerId: principal.id } },
+      where: {
+        OR: [
+          { class: { ownerId: principal.id } },
+          { revision: { exam: { ownerId: principal.id } } },
+        ],
+      },
       orderBy: { createdAt: "desc" },
       include: {
         class: { select: { id: true, name: true } },
@@ -339,9 +525,33 @@ export const gradingService = {
       };
     });
 
+    const siblingAttemptsRaw = await prisma.attempt.findMany({
+      where: {
+        assignmentId: attempt.assignmentId,
+        studentId: attempt.studentId,
+        status: { not: AttemptStatus.IN_PROGRESS },
+      },
+      orderBy: { attemptNumber: "asc" },
+      select: {
+        id: true,
+        attemptNumber: true,
+        totalScore: true,
+        submittedAt: true,
+        status: true,
+      },
+    });
+
     return {
       attemptId: attempt.id,
       assignmentId: attempt.assignmentId,
+      attemptNumber: attempt.attemptNumber,
+      siblingAttempts: siblingAttemptsRaw.map((s) => ({
+        id: s.id,
+        attemptNumber: s.attemptNumber,
+        totalScore: s.totalScore ?? 0,
+        submittedAt: s.submittedAt?.toISOString() ?? null,
+        status: s.status,
+      })),
       assignmentTitle: attempt.assignment.title,
       className: attempt.assignment.class?.name ?? "Link thi trực tiếp",
       studentName: attempt.student.name,
@@ -400,7 +610,10 @@ export const gradingService = {
         },
         attempts: {
           where: { status: { not: AttemptStatus.IN_PROGRESS } },
-          include: { answers: true },
+          include: {
+            student: { select: { id: true, name: true, email: true, isGuest: true } },
+            answers: true,
+          },
         },
       },
     });
@@ -435,15 +648,31 @@ export const gradingService = {
       .filter((m) => !submittedUserIds.has(m.userId))
       .map((m) => m.user);
 
+    const studentSummaries = buildStudentSummaries(assignment.attempts);
+    const questionAnalytics = buildQuestionAnalytics(
+      assignment.revision.questions,
+      assignment.attempts
+    );
+    const uniqueSubmittedCount = submittedUserIds.size;
+    const passCount = studentSummaries.filter((s) => s.bestScore >= maxPoints * 0.5).length;
+    const passRate =
+      uniqueSubmittedCount > 0 ? Math.round((passCount / uniqueSubmittedCount) * 100) : 0;
+
     return {
       assignmentTitle: assignment.title,
-      submittedCount: assignment.attempts.length,
+      submittedCount: uniqueSubmittedCount,
+      uniqueSubmittedCount,
+      totalAttempts: assignment.attempts.length,
       totalStudents: members.length,
+      maxPoints,
+      passRate,
       average: Number(average.toFixed(2)),
       highest: Number(highest.toFixed(2)),
       lowest: Number(lowest.toFixed(2)),
       distribution: buckets,
       missingStudents,
+      studentSummaries,
+      questionAnalytics,
     };
   },
 

@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, Clock } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, Eye, FileText, History, Link2 } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Modal } from "@/components/ui/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/States";
 import { extractClassJoinCode } from "@/lib/class-join-code";
 import { FAST_TRANSITION } from "@/lib/motion";
@@ -22,23 +23,39 @@ type StudentClass = {
 type StudentAssignment = {
   id: string;
   title: string;
+  shareCode?: string | null;
   openAt: string;
   closeAt: string;
   durationMinutes: number;
   maxAttempts: number;
-  class: { id: string; name: string };
+  class: { id: string; name: string } | null;
+  revision?: {
+    totalPoints: number;
+    _count: { questions: number };
+  };
   attempts: Array<{
     id: string;
     attemptNumber: number;
     status: "IN_PROGRESS" | "SUBMITTED" | "GRADED";
     totalScore: number | null;
+    startedAt?: string;
+    submittedAt?: string | null;
+    durationSeconds?: number | null;
   }>;
 };
+
+function formatAttemptDuration(sec: number | null): string {
+  if (sec === null) return "—";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}p${String(s).padStart(2, "0")}s`;
+}
 
 export function StudentDashboardClient() {
   const router = useRouter();
   const [classes, setClasses] = React.useState<StudentClass[]>([]);
   const [assignments, setAssignments] = React.useState<StudentAssignment[]>([]);
+  const [linkAssignments, setLinkAssignments] = React.useState<StudentAssignment[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -49,6 +66,8 @@ export function StudentDashboardClient() {
     text: string;
   } | null>(null);
   const [startingId, setStartingId] = React.useState<string | null>(null);
+  const [previewAssignment, setPreviewAssignment] = React.useState<StudentAssignment | null>(null);
+  const [historyAssignment, setHistoryAssignment] = React.useState<StudentAssignment | null>(null);
   const joiningRef = React.useRef(false);
   const startingRef = React.useRef(false);
 
@@ -64,6 +83,7 @@ export function StudentDashboardClient() {
       }
       setClasses(data.classes ?? []);
       setAssignments(data.assignments ?? []);
+      setLinkAssignments(data.linkAssignments ?? []);
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {
@@ -142,6 +162,238 @@ export function StudentDashboardClient() {
       }
     }
   };
+
+  const handleExamButtonClick = (a: StudentAssignment) => {
+    const inProgress = a.attempts.find((at) => at.status === "IN_PROGRESS");
+    if (inProgress) {
+      router.push(`/student/exam/${inProgress.id}`);
+      return;
+    }
+    if (a.shareCode) {
+      router.push(`/exam/${a.shareCode}`);
+      return;
+    }
+    setPreviewAssignment(a);
+  };
+
+  const renderAssignmentList = (items: StudentAssignment[], isLinkSection = false) => {
+    const now = Date.now();
+    return (
+      <>
+        {/* Card dọc trên Mobile */}
+        <div className="space-y-3 md:hidden">
+          {items.map((a) => {
+            const openAt = new Date(a.openAt).getTime();
+            const closeAt = new Date(a.closeAt).getTime();
+            const inProgress = a.attempts.find((at) => at.status === "IN_PROGRESS");
+            const submittedAttempts = a.attempts.filter((at) => at.status !== "IN_PROGRESS");
+            const remaining = Math.max(0, a.maxAttempts - a.attempts.length);
+            const isOpen = now >= openAt && now <= closeAt;
+            const canStart =
+              Boolean(inProgress) || (isOpen && (a.maxAttempts === 0 || remaining > 0));
+            const sourceLabel = a.class?.name ?? "Link thi trực tiếp";
+
+            return (
+              <div
+                key={a.id}
+                className="rounded border border-[#E4DDD0] bg-[#FFFDF9] p-4 space-y-3"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="min-w-0 flex-1 text-sm font-semibold text-[#1A1918] break-words">
+                    {a.title}
+                  </h3>
+                  {inProgress ? (
+                    <span className="shrink-0 rounded bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-medium text-[#B45309]">
+                      Đang làm dở
+                    </span>
+                  ) : now < openAt ? (
+                    <span className="shrink-0 rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                      Sắp mở
+                    </span>
+                  ) : now > closeAt ? (
+                    <span className="shrink-0 rounded bg-[#F2ECE1] px-2 py-0.5 text-[11px] font-medium text-[#57534E]">
+                      Đã đóng
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded bg-[#E8F3EC] px-2 py-0.5 text-[11px] font-medium text-[#2D6A4F]">
+                      Đang mở
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
+                  <span className="inline-flex items-center gap-1">
+                    {isLinkSection && !a.class ? (
+                      <Link2 className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                    ) : null}
+                    {sourceLabel}
+                  </span>
+                  <span className="font-mono-num inline-flex items-center gap-1">
+                    <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                    {a.durationMinutes} phút
+                  </span>
+                  <span className="font-mono-num">
+                    {a.maxAttempts === 0
+                      ? "Không giới hạn lượt"
+                      : `Còn ${remaining}/${a.maxAttempts} lượt`}
+                  </span>
+                </div>
+
+                {submittedAttempts.length > 0 || canStart ? (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[#E4DDD0] pt-3">
+                    {canStart ? (
+                      <Button
+                        size="sm"
+                        disabled={startingId === a.id}
+                        onClick={() => handleExamButtonClick(a)}
+                        className="flex-1"
+                      >
+                        {inProgress ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : null}
+                    {submittedAttempts.length === 1 ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => router.push(`/student/results/${submittedAttempts[0].id}`)}
+                        className={canStart ? "" : "flex-1"}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Xem kết quả
+                      </Button>
+                    ) : submittedAttempts.length >= 2 ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => setHistoryAssignment(a)}
+                        className={canStart ? "" : "flex-1"}
+                      >
+                        <History className="h-3.5 w-3.5" />
+                        Lịch sử ({submittedAttempts.length} lượt)
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Bảng trên Tablet / Desktop */}
+        <div className="hidden overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9] md:block">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
+              <tr>
+                <th className="px-4 py-3">Tên bài thi</th>
+                <th className="px-4 py-3">{isLinkSection ? "Nguồn" : "Lớp"}</th>
+                <th className="px-4 py-3">Thời lượng</th>
+                <th className="px-4 py-3">Lượt còn lại</th>
+                <th className="px-4 py-3">Trạng thái</th>
+                <th className="px-4 py-3 text-right">Hành động</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E4DDD0]">
+              {items.map((a) => {
+                const openAt = new Date(a.openAt).getTime();
+                const closeAt = new Date(a.closeAt).getTime();
+                const inProgress = a.attempts.find((at) => at.status === "IN_PROGRESS");
+                const submittedAttempts = a.attempts.filter((at) => at.status !== "IN_PROGRESS");
+                const remaining = Math.max(0, a.maxAttempts - a.attempts.length);
+                const isOpen = now >= openAt && now <= closeAt;
+                const canStart =
+                  Boolean(inProgress) || (isOpen && (a.maxAttempts === 0 || remaining > 0));
+                const sourceLabel = a.class?.name ?? "Link thi trực tiếp";
+
+                return (
+                  <tr key={a.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
+                    <td className="px-4 py-3.5 font-medium text-[#1A1918]">{a.title}</td>
+                    <td className="px-4 py-3.5 text-[#57534E]">
+                      <span className="inline-flex items-center gap-1.5">
+                        {isLinkSection && !a.class ? (
+                          <Link2 className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                        ) : null}
+                        {sourceLabel}
+                      </span>
+                    </td>
+                    <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        {a.durationMinutes} phút
+                      </span>
+                    </td>
+                    <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
+                      {a.maxAttempts === 0 ? "Không giới hạn" : `${remaining}/${a.maxAttempts}`}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      {inProgress ? (
+                        <span className="rounded bg-[#FEF3C7] px-2 py-0.5 text-xs font-medium text-[#B45309]">
+                          Đang làm dở
+                        </span>
+                      ) : now < openAt ? (
+                        <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                          Sắp mở
+                        </span>
+                      ) : now > closeAt ? (
+                        <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
+                          Đã đóng
+                        </span>
+                      ) : (
+                        <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
+                          Đang mở
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-2">
+                        {submittedAttempts.length === 1 ? (
+                          <Link href={`/student/results/${submittedAttempts[0].id}`}>
+                            <Button size="sm" variant="secondary">
+                              <Eye className="h-3.5 w-3.5" />
+                              Xem kết quả
+                            </Button>
+                          </Link>
+                        ) : submittedAttempts.length >= 2 ? (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setHistoryAssignment(a)}
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            Lịch sử ({submittedAttempts.length} lượt)
+                          </Button>
+                        ) : null}
+                        {canStart ? (
+                          <Button
+                            size="sm"
+                            disabled={startingId === a.id}
+                            onClick={() => handleExamButtonClick(a)}
+                            className="group"
+                          >
+                            {inProgress ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
+                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  };
+
+  const historySubmitted = historyAssignment
+    ? historyAssignment.attempts.filter((at) => at.status !== "IN_PROGRESS")
+    : [];
+  const historyMaxPoints = historyAssignment?.revision?.totalPoints ?? 0;
+  const historyBestScore =
+    historySubmitted.length > 0
+      ? Math.max(...historySubmitted.map((at) => at.totalScore ?? 0))
+      : 0;
 
   return (
     <div className="space-y-8">
@@ -232,92 +484,181 @@ export function StudentDashboardClient() {
                 description="Khi giảng viên giao bài kiểm tra cho lớp bạn tham gia, danh sách sẽ hiển thị tại đây."
               />
             ) : (
-              <div className="overflow-x-auto rounded border border-[#E4DDD0] bg-[#FFFDF9]">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-[#E4DDD0] bg-[#F2ECE1] text-xs font-semibold uppercase tracking-wider text-[#57534E]">
-                    <tr>
-                      <th className="px-4 py-3">Tên bài thi</th>
-                      <th className="px-4 py-3">Lớp</th>
-                      <th className="px-4 py-3">Thời lượng</th>
-                      <th className="px-4 py-3">Lượt còn lại</th>
-                      <th className="px-4 py-3">Trạng thái</th>
-                      <th className="px-4 py-3 text-right">Hành động</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E4DDD0]">
-                    {assignments.map((a) => {
-                      const now = Date.now();
-                      const openAt = new Date(a.openAt).getTime();
-                      const closeAt = new Date(a.closeAt).getTime();
-                      const inProgress = a.attempts.find((at) => at.status === "IN_PROGRESS");
-                      const lastSubmitted = a.attempts.find((at) => at.status !== "IN_PROGRESS");
-                      const remaining = Math.max(0, a.maxAttempts - a.attempts.length);
-                      const isOpen = now >= openAt && now <= closeAt;
-
-                      return (
-                        <tr key={a.id} className="transition-colors duration-150 hover:bg-[#FAF7F2]/80">
-                          <td className="px-4 py-3.5 font-medium text-[#1A1918]">{a.title}</td>
-                          <td className="px-4 py-3.5 text-[#57534E]">{a.class.name}</td>
-                          <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" />
-                              {a.durationMinutes} phút
-                            </span>
-                          </td>
-                          <td className="font-mono-num px-4 py-3.5 text-[#57534E]">
-                            {a.maxAttempts === 0 ? "Không giới hạn" : `${remaining}/${a.maxAttempts}`}
-                          </td>
-                          <td className="px-4 py-3.5">
-                            {inProgress ? (
-                              <span className="rounded bg-[#FEF3C7] px-2 py-0.5 text-xs font-medium text-[#B45309]">
-                                Đang làm dở
-                              </span>
-                            ) : now < openAt ? (
-                              <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
-                                Sắp mở
-                              </span>
-                            ) : now > closeAt ? (
-                              <span className="rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-medium text-[#57534E]">
-                                Đã đóng
-                              </span>
-                            ) : (
-                              <span className="rounded bg-[#E8F3EC] px-2 py-0.5 text-xs font-medium text-[#2D6A4F]">
-                                Đang mở
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-3.5 text-right">
-                            <div className="inline-flex items-center gap-2">
-                              {lastSubmitted ? (
-                                <Link href={`/student/results/${lastSubmitted.id}`}>
-                                  <Button size="sm" variant="secondary">
-                                    Xem kết quả
-                                  </Button>
-                                </Link>
-                              ) : null}
-                              {inProgress || (isOpen && (a.maxAttempts === 0 || remaining > 0)) ? (
-                                <Button
-                                  size="sm"
-                                  disabled={startingId === a.id}
-                                  onClick={() => handleStartExam(a.id)}
-                                  className="group"
-                                >
-                                  {inProgress ? "Tiếp tục làm bài" : "Bắt đầu làm bài"}
-                                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
-                                </Button>
-                              ) : null}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              renderAssignmentList(assignments, false)
             )}
           </section>
+
+          {linkAssignments.length > 0 ? (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-editorial text-xl font-semibold text-[#1A1918]">
+                  Bài thi qua link đã tham gia ({linkAssignments.length})
+                </h2>
+                <span className="text-xs text-[#57534E]">
+                  Các bài thi bạn đã mở trực tiếp từ liên kết chia sẻ
+                </span>
+              </div>
+              {renderAssignmentList(linkAssignments, true)}
+            </section>
+          ) : null}
         </>
       )}
+
+      <Modal
+        open={Boolean(previewAssignment)}
+        onClose={() => {
+          if (startingId) return;
+          setPreviewAssignment(null);
+        }}
+        title="Thông tin bài thi"
+        footer={
+          previewAssignment ? (
+            <>
+              <Button
+                variant="secondary"
+                disabled={Boolean(startingId)}
+                onClick={() => setPreviewAssignment(null)}
+              >
+                Để sau
+              </Button>
+              <Button
+                disabled={Boolean(startingId)}
+                onClick={() => void handleStartExam(previewAssignment.id)}
+              >
+                {startingId === previewAssignment.id
+                  ? "Đang vào phòng thi..."
+                  : "Bắt đầu làm bài ngay"}
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {previewAssignment ? (
+          <div className="space-y-4">
+            <div>
+              <h3 className="font-editorial text-lg font-semibold text-[#1A1918]">
+                {previewAssignment.title}
+              </h3>
+              <p className="mt-0.5 text-xs text-[#57534E]">
+                {previewAssignment.class ? "Lớp: " : "Nguồn: "}
+                <strong className="text-[#1A1918]">
+                  {previewAssignment.class?.name ?? "Link thi trực tiếp"}
+                </strong>
+              </p>
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2] py-2.5 text-center">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                  Thời lượng
+                </p>
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
+                  <Clock className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                  {previewAssignment.durationMinutes}p
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                  Số câu
+                </p>
+                <p className="font-mono-num mt-0.5 flex items-center justify-center gap-1 text-sm font-semibold text-[#1A1918]">
+                  <FileText className="h-3.5 w-3.5 text-[#0F3D3E]" />
+                  {previewAssignment.revision?._count.questions ?? "—"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                  Số lượt
+                </p>
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#1A1918]">
+                  {previewAssignment.maxAttempts === 0
+                    ? "Không giới hạn"
+                    : `${Math.max(0, previewAssignment.maxAttempts - previewAssignment.attempts.length)}/${previewAssignment.maxAttempts}`}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-[#57534E]">
+              Đồng hồ đếm ngược sẽ bắt đầu tính ngay khi bạn bấm &ldquo;Bắt đầu làm bài ngay&rdquo;.
+            </p>
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(historyAssignment)}
+        onClose={() => setHistoryAssignment(null)}
+        title={
+          historyAssignment
+            ? `Lịch sử làm bài — ${historyAssignment.title}`
+            : "Lịch sử làm bài"
+        }
+        footer={
+          <Button variant="secondary" onClick={() => setHistoryAssignment(null)}>
+            Đóng
+          </Button>
+        }
+      >
+        {historyAssignment ? (
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 divide-x divide-[#E4DDD0] rounded border border-[#E4DDD0] bg-[#FAF7F2] py-2.5 text-center">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                  Số lượt đã nộp
+                </p>
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#1A1918]">
+                  {historySubmitted.length} lượt
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-wider text-[#57534E]">
+                  Điểm cao nhất
+                </p>
+                <p className="font-mono-num mt-0.5 text-sm font-semibold text-[#0F3D3E]">
+                  {historyBestScore.toFixed(2)} / {historyMaxPoints.toFixed(2)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {historySubmitted.map((at) => (
+                <div
+                  key={at.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#E4DDD0] bg-[#FFFDF9] p-3"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono-num rounded bg-[#F2ECE1] px-2 py-0.5 text-xs font-semibold text-[#1A1918]">
+                        Lần #{at.attemptNumber}
+                      </span>
+                      <span className="font-mono-num text-sm font-bold text-[#0F3D3E]">
+                        {(at.totalScore ?? 0).toFixed(2)} / {historyMaxPoints.toFixed(2)}đ
+                      </span>
+                    </div>
+                    <p className="font-mono-num text-xs text-[#57534E]">
+                      Thời gian: {formatAttemptDuration(at.durationSeconds ?? null)}
+                      {at.submittedAt
+                        ? ` · ${new Date(at.submittedAt).toLocaleString("vi-VN")}`
+                        : ""}
+                    </p>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setHistoryAssignment(null);
+                      router.push(`/student/results/${at.id}`);
+                    }}
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    Xem chi tiết
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }
