@@ -32,6 +32,8 @@ export async function POST(
         durationMinutes: true,
         maxAttempts: true,
         allowGuest: true,
+        class: { select: { ownerId: true } },
+        revision: { select: { exam: { select: { ownerId: true } } } },
       },
     });
 
@@ -83,18 +85,26 @@ export async function POST(
       newGuestUserId = guestUser.id;
     }
 
+    const isOwner =
+      !newGuestUserId &&
+      (assignment.class?.ownerId === principal.id ||
+        assignment.revision.exam.ownerId === principal.id);
+
     const attempt = await prisma.$transaction(async (tx) => {
       const existing = await tx.attempt.findMany({
         where: { assignmentId: assignment.id, studentId: principal.id },
         orderBy: { attemptNumber: "desc" },
       });
 
-      const inProgress = existing.find((a) => a.status === AttemptStatus.IN_PROGRESS);
+      const inProgress = existing.find(
+        (a) => a.status === AttemptStatus.IN_PROGRESS && a.isPreview === isOwner
+      );
       if (inProgress) {
         return inProgress;
       }
 
-      if (assignment.maxAttempts > 0 && existing.length >= assignment.maxAttempts) {
+      const realAttemptsCount = existing.filter((a) => !a.isPreview).length;
+      if (!isOwner && assignment.maxAttempts > 0 && realAttemptsCount >= assignment.maxAttempts) {
         throw new AppError("ATTEMPT_LIMIT_REACHED", "Bạn đã sử dụng hết số lượt làm bài.", 409);
       }
 
@@ -103,10 +113,11 @@ export async function POST(
         data: {
           assignmentId: assignment.id,
           studentId: principal.id,
-          attemptNumber: existing.length + 1,
+          attemptNumber: (existing[0]?.attemptNumber ?? 0) + 1,
           startedAt: now,
           deadlineAt,
           status: AttemptStatus.IN_PROGRESS,
+          isPreview: isOwner,
           shuffleSeed: crypto.randomBytes(16).toString("hex"),
         },
       });

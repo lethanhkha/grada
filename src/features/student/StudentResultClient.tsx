@@ -34,6 +34,7 @@ type SiblingAttemptItem = {
 type ResultPayload = {
   attemptId: string;
   assignmentId?: string;
+  isPreview?: boolean;
   attemptNumber?: number;
   siblingAttempts?: SiblingAttemptItem[];
   assignmentTitle: string;
@@ -191,16 +192,17 @@ export function StudentResultClient() {
       const res = await fetch(`/api/v1/assignments/${result.assignmentId}/attempts`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ preview: Boolean(result.isPreview) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setRetryError(data?.error?.message || "Không thể bắt đầu lượt làm bài mới.");
         return;
       }
-      if (data?.attemptId) {
+      const nextAttemptId = data?.attempt?.id ?? data?.attemptId;
+      if (nextAttemptId) {
         navigating = true;
-        router.push(`/student/exam/${data.attemptId}`);
+        router.push(`/student/exam/${nextAttemptId}`);
       } else {
         setRetryError("Không nhận được mã lượt làm bài mới.");
       }
@@ -340,13 +342,39 @@ export function StudentResultClient() {
 
   return (
     <div className="space-y-6 pb-24 lg:pb-12">
+      {result.isPreview ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-status-warn/30 bg-status-warn-tint px-4 py-2.5 text-xs text-status-warn">
+          <span>
+            <strong>Chế độ Thi thử (Giảng viên):</strong> Kết quả này không tính vào thống kê lớp
+            hay file CSV.
+          </span>
+          {result.assignmentId ? (
+            <Link
+              href={`/teacher/assignments/${result.assignmentId}`}
+              className="font-semibold underline hover:opacity-80"
+            >
+              Quay lại sổ chấm
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
-          href={result.isGuest ? "/" : "/student"}
+          href={
+            result.isPreview && result.assignmentId
+              ? `/teacher/assignments/${result.assignmentId}`
+              : result.isGuest
+                ? "/"
+                : "/student"
+          }
           className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary hover:text-accent-teal"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          {result.isGuest ? "Về trang chủ Grada" : "Quay lại trang học sinh"}
+          {result.isPreview
+            ? "Quay lại sổ chấm bài"
+            : result.isGuest
+              ? "Về trang chủ Grada"
+              : "Quay lại trang học sinh"}
         </Link>
       </div>
 

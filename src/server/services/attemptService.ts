@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { AttemptStatus, MemberStatus, QuestionType } from "@prisma/client";
+import { AttemptStatus, MemberStatus, QuestionType, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { Principal } from "@/server/access/guards";
 import { AppError } from "@/server/http/errors";
@@ -10,6 +10,8 @@ export const ATTEMPT_DEADLINE_GRACE_MS = 5000;
 
 export type StudentExamDTO = {
   attemptId: string;
+  assignmentId: string;
+  isPreview: boolean;
   assignmentTitle: string;
   startedAt: string;
   deadlineAt: string;
@@ -35,7 +37,11 @@ export function computeDeadlineAt(startedAt: Date, durationMinutes: number, clos
 }
 
 export const attemptService = {
-  async startOrResumeAttempt(principal: Principal, assignmentId: string) {
+  async startOrResumeAttempt(
+    principal: Principal,
+    assignmentId: string,
+    options?: { preview?: boolean }
+  ) {
     return prisma.$transaction(async (tx) => {
       const assignment = await tx.assignment.findUnique({
         where: { id: assignmentId },
@@ -47,13 +53,25 @@ export const attemptService = {
           closeAt: true,
           durationMinutes: true,
           maxAttempts: true,
+          class: { select: { ownerId: true } },
+          revision: { select: { exam: { select: { ownerId: true } } } },
         },
       });
       if (!assignment) {
         throw new AppError("NOT_FOUND", "Không tìm thấy bài thi.", 404);
       }
 
-      if (assignment.classId && !assignment.allowGuest) {
+      const isOwner =
+        assignment.class?.ownerId === principal.id ||
+        assignment.revision.exam.ownerId === principal.id;
+
+      if (options?.preview && !isOwner && principal.role !== Role.ADMIN) {
+        throw new AppError("FORBIDDEN", "Chỉ giảng viên phụ trách mới được thi thử đề này.", 403);
+      }
+
+      const isPreview = Boolean(options?.preview || isOwner);
+
+      if (!isPreview && assignment.classId && !assignment.allowGuest) {
         const member = await tx.classMember.findUnique({
           where: {
             classId_userId: { classId: assignment.classId, userId: principal.id },
@@ -70,22 +88,27 @@ export const attemptService = {
         orderBy: { attemptNumber: "desc" },
       });
 
-      const inProgress = existing.find((a) => a.status === AttemptStatus.IN_PROGRESS);
+      const inProgress = existing.find(
+        (a) => a.status === AttemptStatus.IN_PROGRESS && a.isPreview === isPreview
+      );
       if (inProgress) {
         return inProgress;
       }
 
       const now = new Date();
-      if (now < assignment.openAt || now > assignment.closeAt) {
+      if (!isPreview && (now < assignment.openAt || now > assignment.closeAt)) {
         throw new AppError("ASSIGNMENT_NOT_OPEN", "Bài thi hiện chưa mở hoặc đã đóng.", 403);
       }
 
-      if (assignment.maxAttempts > 0 && existing.length >= assignment.maxAttempts) {
+      const realAttemptsCount = existing.filter((a) => !a.isPreview).length;
+      if (!isPreview && assignment.maxAttempts > 0 && realAttemptsCount >= assignment.maxAttempts) {
         throw new AppError("ATTEMPT_LIMIT_REACHED", "Bạn đã sử dụng hết số lượt làm bài.", 409);
       }
 
-      const nextNum = existing.length + 1;
-      const deadlineAt = computeDeadlineAt(now, assignment.durationMinutes, assignment.closeAt);
+      const nextNum = (existing[0]?.attemptNumber ?? 0) + 1;
+      const deadlineAt = isPreview
+        ? new Date(now.getTime() + assignment.durationMinutes * 60 * 1000)
+        : computeDeadlineAt(now, assignment.durationMinutes, assignment.closeAt);
 
       return tx.attempt.create({
         data: {
@@ -95,6 +118,7 @@ export const attemptService = {
           startedAt: now,
           deadlineAt,
           status: AttemptStatus.IN_PROGRESS,
+          isPreview,
           shuffleSeed: crypto.randomBytes(16).toString("hex"),
         },
       });
@@ -139,6 +163,8 @@ export const attemptService = {
 
     return {
       attemptId: attempt.id,
+      assignmentId: attempt.assignmentId,
+      isPreview: attempt.isPreview,
       assignmentTitle: attempt.assignment.title,
       startedAt: attempt.startedAt.toISOString(),
       deadlineAt: attempt.deadlineAt.toISOString(),

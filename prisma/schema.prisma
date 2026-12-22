@@ -306,6 +306,7 @@ model Attempt {
   submittedAt   DateTime?
   status        AttemptStatus @default(IN_PROGRESS)
   shuffleSeed   String
+  isPreview     Boolean       @default(false)
   autoScore     Float?
   manualScore   Float?
   totalScore    Float?

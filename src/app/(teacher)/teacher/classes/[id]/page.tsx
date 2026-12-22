@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check, Trash2, UserX } from "lucide-react";
+import { ArrowLeft, Check, Play, Trash2, UserX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
@@ -32,7 +32,10 @@ type ClassDetail = {
 
 export default function TeacherClassDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [cls, setCls] = React.useState<ClassDetail | null>(null);
+  const [previewingId, setPreviewingId] = React.useState<string | null>(null);
+  const previewRef = React.useRef(false);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [unassignTarget, setUnassignTarget] = React.useState<
@@ -72,6 +75,30 @@ export default function TeacherClassDetailPage() {
       body: JSON.stringify({ status }),
     });
     if (res.ok) load();
+  };
+
+  const handleStartPreview = async (assignmentId: string) => {
+    if (previewRef.current) return;
+    previewRef.current = true;
+    setPreviewingId(assignmentId);
+    let navigating = false;
+    try {
+      const res = await fetch(`/api/v1/assignments/${assignmentId}/attempts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ preview: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.attempt?.id) {
+        navigating = true;
+        router.push(`/student/exam/${data.attempt.id}`);
+      }
+    } finally {
+      if (!navigating) {
+        previewRef.current = false;
+        setPreviewingId(null);
+      }
+    }
   };
 
   const handleConfirmUnassign = async () => {
@@ -282,12 +309,23 @@ export default function TeacherClassDetailPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-paper-rule pt-2.5">
-                  <Link
-                    href={`/teacher/assignments/${a.id}`}
-                    className="inline-flex min-h-8 items-center rounded border border-paper-rule bg-paper-canvas px-3 py-1.5 text-xs font-medium text-accent-teal"
-                  >
-                    Mở sổ chấm & thống kê
-                  </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/teacher/assignments/${a.id}`}
+                      className="inline-flex min-h-8 items-center rounded border border-paper-rule bg-paper-canvas px-3 py-1.5 text-xs font-medium text-accent-teal"
+                    >
+                      Mở sổ chấm & thống kê
+                    </Link>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={previewingId === a.id}
+                      onClick={() => void handleStartPreview(a.id)}
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      {previewingId === a.id ? "Đang mở..." : "Thi thử"}
+                    </Button>
+                  </div>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -343,6 +381,15 @@ export default function TeacherClassDetailPage() {
                         >
                           Mở sổ chấm & thống kê
                         </Link>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={previewingId === a.id}
+                          onClick={() => void handleStartPreview(a.id)}
+                        >
+                          <Play className="h-3.5 w-3.5" />
+                          {previewingId === a.id ? "Đang mở..." : "Thi thử"}
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"

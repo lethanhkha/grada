@@ -49,7 +49,7 @@ export async function GET() {
         },
       },
       attempts: {
-        where: { studentId: principal.id },
+        where: { studentId: principal.id, isPreview: false },
         orderBy: { attemptNumber: "desc" as const },
         select: {
           id: true,
@@ -84,7 +84,7 @@ export async function GET() {
       where: {
         ...(classAssignmentIds.length > 0 ? { id: { notIn: classAssignmentIds } } : {}),
         attempts: {
-          some: { studentId: principal.id },
+          some: { studentId: principal.id, isPreview: false },
         },
       },
       select: assignmentSelect,
@@ -120,6 +120,7 @@ export async function GET() {
       })),
       assignments,
       linkAssignments,
+      userRole: principal.role,
     });
   } catch (err) {
     return jsonError(err);

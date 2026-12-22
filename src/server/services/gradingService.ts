@@ -252,7 +252,7 @@ export const gradingService = {
       orderBy: { createdAt: "desc" },
       include: {
         class: { select: { id: true, name: true } },
-        _count: { select: { attempts: true } },
+        _count: { select: { attempts: { where: { isPreview: false } } } },
       },
     });
   },
@@ -278,6 +278,7 @@ export const gradingService = {
           },
         },
         attempts: {
+          where: { isPreview: false },
           orderBy: { submittedAt: "desc" },
           include: {
             student: { select: { id: true, name: true, email: true } },
@@ -454,13 +455,14 @@ export const gradingService = {
       : rev.questions;
 
     const attemptCount = await prisma.attempt.count({
-      where: { assignmentId: attempt.assignmentId, studentId: attempt.studentId },
+      where: { assignmentId: attempt.assignmentId, studentId: attempt.studentId, isPreview: false },
     });
     const now = new Date();
     const inWindow = now >= attempt.assignment.openAt && now <= attempt.assignment.closeAt;
-    const canRetry =
-      inWindow &&
-      (attempt.assignment.maxAttempts === 0 || attemptCount < attempt.assignment.maxAttempts);
+    const canRetry = attempt.isPreview
+      ? true
+      : inWindow &&
+        (attempt.assignment.maxAttempts === 0 || attemptCount < attempt.assignment.maxAttempts);
 
     const durationSeconds = attempt.submittedAt
       ? Math.max(0, Math.floor((attempt.submittedAt.getTime() - attempt.startedAt.getTime()) / 1000))
@@ -534,6 +536,7 @@ export const gradingService = {
       where: {
         assignmentId: attempt.assignmentId,
         studentId: attempt.studentId,
+        isPreview: attempt.isPreview,
         status: { not: AttemptStatus.IN_PROGRESS },
       },
       orderBy: { attemptNumber: "asc" },
@@ -549,6 +552,7 @@ export const gradingService = {
     return {
       attemptId: attempt.id,
       assignmentId: attempt.assignmentId,
+      isPreview: attempt.isPreview,
       attemptNumber: attempt.attemptNumber,
       siblingAttempts: siblingAttemptsRaw.map((s) => ({
         id: s.id,
@@ -614,7 +618,7 @@ export const gradingService = {
           },
         },
         attempts: {
-          where: { status: { not: AttemptStatus.IN_PROGRESS } },
+          where: { isPreview: false, status: { not: AttemptStatus.IN_PROGRESS } },
           include: {
             student: { select: { id: true, name: true, email: true, isGuest: true } },
             answers: true,

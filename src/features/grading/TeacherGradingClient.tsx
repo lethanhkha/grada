@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ChevronDown,
@@ -11,6 +11,7 @@ import {
   Download,
   ExternalLink,
   PenLine,
+  Play,
   Search,
   Users,
 } from "lucide-react";
@@ -113,7 +114,10 @@ function formatDurationShort(sec: number | null | undefined): string {
 
 export function TeacherGradingClient() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const [stats, setStats] = React.useState<StatsPayload | null>(null);
+  const [previewing, setPreviewing] = React.useState(false);
+  const previewRef = React.useRef(false);
   const [subs, setSubs] = React.useState<SubmissionsPayload | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -261,6 +265,30 @@ export function TeacherGradingClient() {
     questionSort === "hardest" ? a.correctRate - b.correctRate : a.orderIndex - b.orderIndex
   );
 
+  const handleStartPreview = async () => {
+    if (previewRef.current) return;
+    previewRef.current = true;
+    setPreviewing(true);
+    let navigating = false;
+    try {
+      const res = await fetch(`/api/v1/assignments/${id}/attempts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ preview: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.attempt?.id) {
+        navigating = true;
+        router.push(`/student/exam/${data.attempt.id}`);
+      }
+    } finally {
+      if (!navigating) {
+        previewRef.current = false;
+        setPreviewing(false);
+      }
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 border-b border-paper-rule pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -315,12 +343,23 @@ export function TeacherGradingClient() {
           </div>
         </div>
 
-        <a href={`/api/v1/assignments/${id}/export.csv`}>
-          <Button variant="secondary" size="sm">
-            <Download className="h-4 w-4" />
-            Xuất CSV
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={previewing}
+            onClick={() => void handleStartPreview()}
+          >
+            <Play className="h-3.5 w-3.5" />
+            {previewing ? "Đang mở..." : "Thi thử"}
           </Button>
-        </a>
+          <a href={`/api/v1/assignments/${id}/export.csv`}>
+            <Button variant="secondary" size="sm">
+              <Download className="h-4 w-4" />
+              Xuất CSV
+            </Button>
+          </a>
+        </div>
       </div>
 
       {/* 4 chỉ số thống kê */}

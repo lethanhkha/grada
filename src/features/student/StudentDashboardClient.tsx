@@ -56,6 +56,7 @@ export function StudentDashboardClient() {
   const [classes, setClasses] = React.useState<StudentClass[]>([]);
   const [assignments, setAssignments] = React.useState<StudentAssignment[]>([]);
   const [linkAssignments, setLinkAssignments] = React.useState<StudentAssignment[]>([]);
+  const [userRole, setUserRole] = React.useState<"STUDENT" | "TEACHER" | "ADMIN" | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -84,6 +85,7 @@ export function StudentDashboardClient() {
       setClasses(data.classes ?? []);
       setAssignments(data.assignments ?? []);
       setLinkAssignments(data.linkAssignments ?? []);
+      setUserRole(data.userRole ?? null);
     } catch {
       setError("Lỗi kết nối máy chủ.");
     } finally {
@@ -397,6 +399,15 @@ export function StudentDashboardClient() {
 
   return (
     <div className="space-y-8">
+      {userRole === "TEACHER" || userRole === "ADMIN" ? (
+        <div className="rounded border border-accent-teal/25 bg-accent-teal-tint/60 px-4 py-3 text-xs leading-relaxed text-ink-secondary">
+          Bạn đang ở <strong className="text-ink-primary">Màn hình Học sinh cá nhân</strong> (dùng để
+          tham gia lớp của giảng viên khác hoặc làm bài qua link). Để kiểm tra đề của chính mình mà
+          không ảnh hưởng thống kê lớp, hãy dùng nút{" "}
+          <strong className="text-accent-teal">Thi thử</strong> trong lớp học hoặc sổ chấm bài.
+        </div>
+      ) : null}
+
       {/* Thanh tham gia lớp bằng mã */}
       <section className="rounded border border-paper-rule bg-paper-sheet p-5">
         <form onSubmit={handleJoin} className="flex flex-col gap-3 sm:flex-row sm:items-end">

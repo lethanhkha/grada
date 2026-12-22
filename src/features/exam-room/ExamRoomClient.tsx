@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   Check,
@@ -39,6 +40,8 @@ type ExamQuestionDto = {
 
 type ExamPayload = {
   attemptId: string;
+  assignmentId?: string;
+  isPreview?: boolean;
   assignmentTitle: string;
   deadlineAt: string;
   serverNow: string;
@@ -650,6 +653,24 @@ export function ExamRoomClient() {
 
   return (
     <div className="min-h-screen bg-paper-canvas">
+      {exam.isPreview ? (
+        <div className="border-b border-paper-rule bg-status-warn-tint px-4 py-2 text-xs text-status-warn">
+          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Chế độ Thi thử (Giảng viên):</strong> Kết quả lượt làm này không tính vào
+              thống kê lớp hay file CSV.
+            </span>
+            {exam.assignmentId ? (
+              <Link
+                href={`/teacher/assignments/${exam.assignmentId}`}
+                className="font-semibold underline hover:opacity-80"
+              >
+                Quay lại sổ chấm
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       {/* Sticky Header tối giản chống nhiễu */}
       <header className="sticky top-0 z-40 border-b border-paper-rule bg-paper-sheet/95 backdrop-blur-[2px]">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-4">
