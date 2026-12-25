@@ -54,7 +54,15 @@ Grada được thiết kế như **một tập giấy thi và sổ chấm bài h
 ---
 
 ## 4. Brand Identity & Fixed Navigation (Khóa nhất quán 100%)
-- **Wordmark Grada:** Chữ `Grada` bằng font `Newsreader` đậm màu `#1A1918` kèm **1 dấu hình học vuông nhỏ (`8px × 8px`) màu `#0F3D3E`** bên cạnh (tuyệt đối KHÔNG dùng icon mũ cử nhân `school`).
+- **Logo `Editorial Seal G` (`GradaLogoMark`):** Con dấu vuông bo `4px` màu mực xanh ngọc (`#0F3D3E`, Dark `#2A8A88`), bên trong là monogram chữ `G` hình học học thuật màu `#FFFDF9` kèm chấm mực bút đỏ (`#B9382C`) tại đầu nét ngang — tượng trưng cho *Grada* và dấu ấn *chấm bài bút đỏ*. Dùng đồng nhất cho `GradaWordmark`, `public/favicon.svg` và `public/apple-touch-icon.png`.
+- **Wordmark Grada:** `<GradaLogoMark size="md" />` kết hợp chữ `Grada` bằng font `Newsreader` đậm màu `#1A1918` và phụ đề tùy chọn (`Giảng viên`, `Học sinh`). Tuyệt đối KHÔNG dùng icon mũ cử nhân `school`.
+- **Tài sản hình ảnh thương hiệu (`public/brand/`):** Minh họa phong cách Editorial Risograph / Academic Ink (bảng màu `#FAF7F2`, `#0F3D3E`, `#1A1918`, `#B9382C`), lưu file tĩnh `.webp` (hoặc `.png` cho OG):
+  - `hero-editorial-desk.webp` (Hero Landing Page `/`)
+  - `auth-cover-editorial.webp` (Bìa tập đề trang Đăng nhập / Đăng ký)
+  - `empty-classes.webp` (`EmptyState` danh sách lớp học)
+  - `empty-exams.webp` (`EmptyState` đề thi / bài tập)
+  - `og-image.png` (`1200×630` OpenGraph / Twitter card)
+- **Trang chủ công khai (Landing Page — Persuade Mode):** Khách chưa đăng nhập vào `/` xem Landing Page giới thiệu sản phẩm (Hero bất đối xứng, khối tương tác thử OMR & chấm bút đỏ, quy trình 3 chặng, vai trò Giảng viên/Học sinh); người đã đăng nhập vẫn tự động chuyển hướng vào dashboard theo vai trò.
 - **Bộ icon duy nhất:** Chỉ dùng **Lucide Icons** (`strokeWidth={1.75}`), không dùng Material Symbols Outlined.
 - **Sidebar Giảng viên (1 component dùng chung cho mọi trang `/teacher/*`):**
   - Rộng cố định `240px`, nền `#F2ECE1`, viền phải `1px #E4DDD0`.
