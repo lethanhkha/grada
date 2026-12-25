@@ -1,13 +1,21 @@
 import { prisma } from "@/lib/prisma";
 import { getOptionalPrincipal } from "@/server/access/guards";
 import { AppError } from "@/server/http/errors";
-import { jsonError, jsonOk } from "@/server/http/response";
+import { getClientIp, jsonError, jsonOk } from "@/server/http/response";
+import { checkRateLimit } from "@/server/rate-limit";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ shareCode: string }> }
 ) {
   try {
+    await checkRateLimit({
+      key: `public-exam-info:${getClientIp(request)}`,
+      limit: 60,
+      windowSeconds: 300,
+      message: "Bạn truy cập quá nhanh. Vui lòng thử lại sau ít phút.",
+    });
+
     const { shareCode } = await context.params;
     const principal = await getOptionalPrincipal();
 

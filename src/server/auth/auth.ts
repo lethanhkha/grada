@@ -2,10 +2,22 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { prisma } from "@/lib/prisma";
+import { escapeHtml, getClientIpFromHeaders } from "@/server/http/response";
 import { sendEmail } from "@/server/mail/resend";
 import { checkRateLimit } from "@/server/rate-limit";
 
 const allowedSignupRoles = new Set(["STUDENT", "TEACHER"]);
+
+export function getAuthSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < 32) {
+      throw new Error("BETTER_AUTH_SECRET phải được cấu hình (tối thiểu 32 ký tự) ở môi trường production.");
+    }
+    return secret;
+  }
+  return secret || "dev-only-secret-change-in-production-32ch";
+}
 
 export function resolveOAuthDefaultRole(): "STUDENT" {
   return "STUDENT";
@@ -15,7 +27,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  secret: process.env.BETTER_AUTH_SECRET || "dev-only-secret-change-in-production-32ch",
+  secret: getAuthSecret(),
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
   emailAndPassword: {
     enabled: true,
@@ -28,7 +40,7 @@ export const auth = betterAuth({
         subject: "Grada — Đặt lại mật khẩu tài khoản",
         html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1A1918">
           <h2>Đặt lại mật khẩu Grada</h2>
-          <p>Xin chào ${user.name || "bạn"},</p>
+          <p>Xin chào ${escapeHtml(user.name || "bạn")},</p>
           <p>Nhấn vào liên kết bên dưới để đặt lại mật khẩu (hết hạn sau 1 giờ, dùng 1 lần):</p>
           <p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#0F3D3E;color:#fff;text-decoration:none;border-radius:4px">Đặt lại mật khẩu</a></p>
           <p style="color:#57534E;font-size:13px">Nếu bạn không yêu cầu thao tác này, vui lòng bỏ qua email.</p>
@@ -45,7 +57,7 @@ export const auth = betterAuth({
         subject: "Grada — Xác minh địa chỉ email",
         html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1A1918">
           <h2>Xác minh email tại Grada</h2>
-          <p>Xin chào ${user.name || "bạn"},</p>
+          <p>Xin chào ${escapeHtml(user.name || "bạn")},</p>
           <p>Vui lòng xác minh địa chỉ email của bạn để hoàn tất bảo mật tài khoản:</p>
           <p><a href="${url}" style="display:inline-block;padding:10px 18px;background:#0F3D3E;color:#fff;text-decoration:none;border-radius:4px">Xác minh email</a></p>
         </div>`,
@@ -95,10 +107,7 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (ctx) => {
       const path = ctx.path || "";
       if (path.startsWith("/sign-in") || path.startsWith("/sign-up") || path.startsWith("/forget-password")) {
-        const ip =
-          ctx.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-          ctx.headers?.get("x-real-ip") ||
-          "127.0.0.1";
+        const ip = getClientIpFromHeaders(ctx.headers);
         await checkRateLimit({
           key: `auth:${path}:${ip}`,
           limit: 20,

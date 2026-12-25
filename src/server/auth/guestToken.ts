@@ -2,8 +2,19 @@ import crypto from "node:crypto";
 
 export const GUEST_COOKIE_NAME = "grada_guest_token";
 
+export function getGuestTokenSecret(): string {
+  const secret = process.env.BETTER_AUTH_SECRET;
+  if (process.env.NODE_ENV === "production") {
+    if (!secret || secret.length < 32) {
+      throw new Error("BETTER_AUTH_SECRET phải được cấu hình (tối thiểu 32 ký tự) ở môi trường production.");
+    }
+    return secret;
+  }
+  return secret || "grada-dev-secret-change-in-production";
+}
+
 function getSecret(): string {
-  return process.env.BETTER_AUTH_SECRET || "grada-dev-secret-change-in-production";
+  return getGuestTokenSecret();
 }
 
 export function signGuestToken(userId: string, ttlSeconds = 86400): string {

@@ -1,7 +1,22 @@
 import Redis from "ioredis";
 import { AppError } from "@/server/http/errors";
 
+export const MAX_MEMORY_RATE_LIMIT_KEYS = 5000;
 const memoryStore = new Map<string, { count: number; resetAt: number }>();
+
+function pruneMemoryStore(now: number) {
+  if (memoryStore.size < MAX_MEMORY_RATE_LIMIT_KEYS) return;
+  for (const [k, v] of memoryStore.entries()) {
+    if (v.resetAt <= now) {
+      memoryStore.delete(k);
+    }
+  }
+  while (memoryStore.size >= MAX_MEMORY_RATE_LIMIT_KEYS) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (!oldestKey) break;
+    memoryStore.delete(oldestKey);
+  }
+}
 
 let redisClient: Redis | null = null;
 
@@ -57,6 +72,7 @@ export async function checkRateLimit(options: {
   const now = Date.now();
   const entry = memoryStore.get(prefixedKey);
   if (!entry || entry.resetAt <= now) {
+    pruneMemoryStore(now);
     memoryStore.set(prefixedKey, {
       count: 1,
       resetAt: now + options.windowSeconds * 1000,
@@ -76,4 +92,8 @@ export async function checkRateLimit(options: {
 
 export function clearMemoryRateLimits() {
   memoryStore.clear();
+}
+
+export function getMemoryRateLimitSize(): number {
+  return memoryStore.size;
 }
