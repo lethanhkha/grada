@@ -216,3 +216,32 @@ html.dark {
     opacity: 1;
   }
 }
+
+.paper-ruled-surface {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    color-mix(in srgb, var(--paper-rule) 38%, transparent) 27px,
+    color-mix(in srgb, var(--paper-rule) 38%, transparent) 28px
+  );
+}
+
+.paper-plate {
+  border: 1px solid var(--paper-rule);
+  background-color: var(--paper-sheet);
+  border-radius: 4px;
+  transition: border-color 180ms var(--ease-paper-out);
+}
+
+.paper-plate:hover {
+  border-color: var(--paper-strong);
+}
+
+.editorial-accent-top {
+  border-top: 2px solid var(--accent-teal);
+}
+
+html.dark .editorial-illustration {
+  filter: brightness(0.92) contrast(1.03);
+}

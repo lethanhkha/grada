@@ -409,7 +409,7 @@ export function StudentDashboardClient() {
       ) : null}
 
       {/* Thanh tham gia lớp bằng mã */}
-      <section className="rounded border border-paper-rule bg-paper-sheet p-5">
+      <section className="editorial-accent-top rounded border border-paper-rule bg-paper-sheet p-5">
         <form onSubmit={handleJoin} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
             <Input
@@ -463,6 +463,7 @@ export function StudentDashboardClient() {
               <EmptyState
                 title="Bạn chưa tham gia lớp học nào"
                 description="Nhập mã lớp do giảng viên cung cấp ở thanh phía trên hoặc mở trực tiếp link mời lớp."
+                illustrationSrc="/brand/empty-classes.webp"
               />
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -493,6 +494,7 @@ export function StudentDashboardClient() {
               <EmptyState
                 title="Chưa có bài thi nào"
                 description="Khi giảng viên giao bài kiểm tra cho lớp bạn tham gia, danh sách sẽ hiển thị tại đây."
+                illustrationSrc="/brand/empty-exams.webp"
               />
             ) : (
               renderAssignmentList(assignments, false)

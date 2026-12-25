@@ -109,12 +109,22 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
         >
           <GradaWordmark href="/" />
           <div className="my-5 h-px w-full bg-paper-rule" />
-          <h1 className="font-editorial text-3xl font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-4xl">
+          <h1 className="font-editorial text-balance text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink-primary sm:text-3xl">
             Không gian thi cử chỉn chu như trang giấy thật.
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
             Nền tảng luyện tập và tổ chức kiểm tra trực tuyến dành cho giảng viên và học sinh.
           </p>
+
+          <div className="paper-plate my-5 p-2">
+            <img
+              src="/brand/auth-cover-editorial.webp"
+              alt="Tập đề thi học thuật Grada với ruy-băng xanh ngọc và dấu chấm đỏ"
+              loading="eager"
+              decoding="async"
+              className="editorial-illustration aspect-[3/2] w-full rounded object-cover"
+            />
+          </div>
 
           <ul className="mt-6 space-y-3 text-sm text-ink-primary">
             <li className="flex items-start gap-2.5">

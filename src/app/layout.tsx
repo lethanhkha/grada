@@ -15,11 +15,35 @@ import "./globals.css";
 import "katex/dist/katex.min.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_BASE_URL || "http://localhost:3000"),
   title: "Grada — Nền tảng luyện tập & thi trực tuyến",
   description:
     "Không gian luyện thi và chấm bài học thuật chỉn chu: soạn đề, trộn đề, phòng thi OMR và thống kê điểm.",
   icons: {
     icon: "/favicon.svg",
+    apple: "/apple-touch-icon.png",
+  },
+  openGraph: {
+    title: "Grada — Nền tảng luyện tập & thi trực tuyến",
+    description:
+      "Không gian luyện thi và chấm bài học thuật chỉn chu: soạn đề, trộn đề, phòng thi OMR và thống kê điểm.",
+    type: "website",
+    locale: "vi_VN",
+    images: [
+      {
+        url: "/brand/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Grada — Nền tảng luyện tập & thi trực tuyến",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Grada — Nền tảng luyện tập & thi trực tuyến",
+    description:
+      "Không gian luyện thi và chấm bài học thuật chỉn chu: soạn đề, trộn đề, phòng thi OMR và thống kê điểm.",
+    images: ["/brand/og-image.png"],
   },
 };
 

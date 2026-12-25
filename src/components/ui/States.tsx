@@ -19,16 +19,30 @@ export function EmptyState({
   title,
   description,
   action,
+  illustrationSrc,
+  illustrationAlt,
 }: {
   title: string;
   description: string;
   action?: React.ReactNode;
+  illustrationSrc?: string;
+  illustrationAlt?: string;
 }) {
   return (
     <div className="animate-paper-settle flex flex-col items-center justify-center rounded border border-paper-rule bg-paper-sheet px-6 py-12 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-paper-rule bg-paper-canvas text-ink-secondary">
-        <Inbox className="h-5 w-5" strokeWidth={1.75} />
-      </div>
+      {illustrationSrc ? (
+        <img
+          src={illustrationSrc}
+          alt={illustrationAlt || title}
+          loading="lazy"
+          decoding="async"
+          className="editorial-illustration mx-auto mb-4 h-32 w-auto rounded border border-paper-rule bg-paper-canvas object-contain p-1.5"
+        />
+      ) : (
+        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded border border-paper-rule bg-paper-canvas text-ink-secondary">
+          <Inbox className="h-5 w-5" strokeWidth={1.75} />
+        </div>
+      )}
       <h3 className="font-editorial text-lg font-semibold text-ink-primary">{title}</h3>
       <p className="mt-1 max-w-md text-sm text-ink-secondary">{description}</p>
       {action ? <div className="mt-5">{action}</div> : null}

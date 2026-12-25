@@ -137,7 +137,7 @@ export function TeacherDashboardClient() {
           { label: "Bài đã giao", value: totalAssignments },
           { label: "Tổng số lớp", value: classes.length },
         ].map((kpi) => (
-          <div key={kpi.label} className="p-5">
+          <div key={kpi.label} className="editorial-accent-top p-5">
             <p className="text-xs font-medium uppercase tracking-wider text-ink-secondary">
               {kpi.label}
             </p>
@@ -161,6 +161,8 @@ export function TeacherDashboardClient() {
           <EmptyState
             title="Bạn chưa có lớp học nào"
             description="Tạo lớp học đầu tiên để lấy mã mời và giao bài kiểm tra cho học sinh."
+            illustrationSrc="/brand/empty-classes.webp"
+            illustrationAlt="Sổ điểm danh và hồ sơ lớp học"
             action={
               <Button onClick={() => setCreateOpen(true)}>
                 <Plus className="h-4 w-4" strokeWidth={1.75} />
