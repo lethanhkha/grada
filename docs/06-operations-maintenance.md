@@ -1,11 +1,11 @@
 # Grada — Tài liệu Vận hành, Giám sát & Bảo trì (Pha 7–8)
 
-> **Cập nhật:** 2026-12-21 · **URL Production:** `https://grada.lethanhkha.id.vn`  
+> **Cập nhật:** 2026-12-23 · **URL Production:** `https://grada.lethanhkha.id.vn`  
 > **GitHub Repository:** `https://github.com/lethanhkha/grada` (`main`)
 
 ---
 
-## 1. Kiến trúc Triển khai Thực tế trên VPS (`180.93.102.228`)
+## 1. Kiến trúc Triển khai Thực tế trên VPS (`<VPS_IP>`)
 - **Container ứng dụng:** `app-grada-web` (Next.js 15 `standalone`, non-root `nextjs`, giới hạn RAM `256m`, `NODE_OPTIONS="--max-old-space-size=192"`).
 - **Reverse Proxy & SSL:** `infra-caddy` (`/opt/infra/Caddyfile`) định tuyến `grada.lethanhkha.id.vn` → `app-grada-web:3000`, tự động cấp HTTPS Let's Encrypt.
 - **Cơ sở dữ liệu & Cache:** `infra-postgres` (database riêng `grada_db`, role riêng `grada`) và `infra-redis` (rate-limit prefix `grada:`).
@@ -31,10 +31,10 @@ Mỗi khi `git push origin main`:
 ## 3. Lệnh Vận hành & Giám sát Thường dùng
 ```powershell
 # Kiểm tra trạng thái & RAM container
-ssh -n -o BatchMode=yes root@180.93.102.228 "docker ps --filter name=app-grada-web; docker stats --no-stream app-grada-web"
+ssh -n -o BatchMode=yes <VPS_USER>@<VPS_IP> "docker ps --filter name=app-grada-web; docker stats --no-stream app-grada-web"
 
 # Xem log ứng dụng
-ssh -n -o BatchMode=yes root@180.93.102.228 "docker logs --tail 50 app-grada-web"
+ssh -n -o BatchMode=yes <VPS_USER>@<VPS_IP> "docker logs --tail 50 app-grada-web"
 
 # Kiểm tra endpoint health
 curl.exe -s https://grada.lethanhkha.id.vn/api/v1/health
