@@ -3,15 +3,18 @@ import { NextResponse } from "next/server";
 import { AttemptStatus, Role } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { PRIVACY_POLICY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { getOptionalPrincipal } from "@/server/access/guards";
 import { GUEST_COOKIE_NAME, signGuestToken } from "@/server/auth/guestToken";
 import { AppError } from "@/server/http/errors";
-import { jsonError } from "@/server/http/response";
+import { assertSameOrigin, getClientIp, jsonError } from "@/server/http/response";
+import { checkRateLimit } from "@/server/rate-limit";
 import { computeDeadlineAt } from "@/server/services/attemptService";
 
 const startPublicSchema = z.object({
   guestName: z.string().trim().min(2, "Vui lòng nhập họ tên (ít nhất 2 ký tự).").max(80).optional(),
   guestNote: z.string().trim().max(40).optional(),
+  acceptedLegal: z.boolean().optional(),
 });
 
 export async function POST(
@@ -19,7 +22,17 @@ export async function POST(
   context: { params: Promise<{ shareCode: string }> }
 ) {
   try {
+    assertSameOrigin(request);
+    const ip = getClientIp(request);
     const { shareCode } = await context.params;
+
+    await checkRateLimit({
+      key: `public-exam-start:${ip}:${shareCode.toUpperCase()}`,
+      limit: 30,
+      windowSeconds: 300,
+      message: "Bạn gửi yêu cầu vào phòng thi quá nhanh. Vui lòng thử lại sau ít phút.",
+    });
+
     const rawBody = await request.json().catch(() => ({}));
     const body = startPublicSchema.parse(rawBody);
 
@@ -60,10 +73,26 @@ export async function POST(
       if (!body.guestName) {
         throw new AppError("VALIDATION_ERROR", "Vui lòng nhập họ và tên để bắt đầu làm bài.", 400);
       }
+      if (body.acceptedLegal !== true) {
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "Vui lòng đồng ý với Chính sách Bảo mật và Điều khoản Sử dụng trước khi bắt đầu.",
+          400
+        );
+      }
+
+      await checkRateLimit({
+        key: `public-exam-guest-create:${ip}`,
+        limit: 10,
+        windowSeconds: 300,
+        message: "Quá nhiều phiên khách từ địa chỉ mạng của bạn. Vui lòng thử lại sau 5 phút.",
+      });
 
       const fullName = body.guestNote
         ? `${body.guestName} (${body.guestNote})`
         : body.guestName;
+
+      const userAgent = request.headers.get("user-agent")?.slice(0, 300) ?? null;
 
       const guestUser = await prisma.user.create({
         data: {
@@ -72,6 +101,16 @@ export async function POST(
           role: Role.STUDENT,
           isGuest: true,
           emailVerified: false,
+          consents: {
+            create: {
+              policyVersion: PRIVACY_POLICY_VERSION,
+              termsVersion: TERMS_VERSION,
+              purpose: "CORE_SERVICE",
+              ipAddress: ip,
+              userAgent,
+              method: "GUEST_EXAM_FORM",
+            },
+          },
         },
         select: {
           id: true,

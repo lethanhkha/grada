@@ -1,12 +1,14 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, KeyRound, LogOut, ShieldCheck, UserRound, X } from "lucide-react";
+import { CheckCircle2, KeyRound, LogOut, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
 import { AnimatePresence, m } from "motion/react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { DELETE_ACCOUNT_CONFIRM_TEXT } from "@/lib/legal";
 import { EXIT_TRANSITION, FAST_TRANSITION, PAPER_TRANSITION, TAB_SPRING } from "@/lib/motion";
 import { authClient, signOut } from "@/server/auth/client";
 
@@ -50,6 +52,10 @@ export function UserProfilePopover({
 
   const [mounted, setMounted] = React.useState(false);
   const [open, setOpen] = React.useState(false);
+  const [showDeleteBox, setShowDeleteBox] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+  const [deletingAccount, setDeletingAccount] = React.useState(false);
+  const [deleteError, setDeleteError] = React.useState<string | null>(null);
   const [desktopStyle, setDesktopStyle] = React.useState<React.CSSProperties | undefined>(
     undefined
   );
@@ -232,6 +238,36 @@ export function UserProfilePopover({
     setOpen(false);
     router.push("/login");
     router.refresh();
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDeleteError(null);
+    if (deleteConfirmText.trim() !== DELETE_ACCOUNT_CONFIRM_TEXT) {
+      setDeleteError(`Vui lòng nhập chính xác "${DELETE_ACCOUNT_CONFIRM_TEXT}" để xác nhận.`);
+      return;
+    }
+
+    setDeletingAccount(true);
+    try {
+      const res = await fetch("/api/v1/profile", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmText: deleteConfirmText.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeleteError(data?.error?.message || "Không thể xóa tài khoản lúc này.");
+        return;
+      }
+      setOpen(false);
+      router.push("/login");
+      router.refresh();
+    } catch {
+      setDeleteError("Lỗi kết nối máy chủ.");
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const motionOffset = placement === "top-left" ? 6 : -6;
@@ -469,6 +505,84 @@ export function UserProfilePopover({
                   Tài khoản của bạn được xác thực trực tiếp bằng Google OAuth nên không sử dụng mật khẩu cục bộ trên Grada.
                 </div>
               )}
+
+              {tab === "security" ? (
+                <div className="mt-4 border-t border-paper-rule pt-4 space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-ink-primary">Quyền riêng tư &amp; Pháp lý</span>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href="/privacy"
+                        target="_blank"
+                        className="text-accent-teal hover:underline"
+                      >
+                        Bảo mật
+                      </Link>
+                      <span className="text-ink-muted">·</span>
+                      <Link
+                        href="/terms"
+                        target="_blank"
+                        className="text-accent-teal hover:underline"
+                      >
+                        Điều khoản
+                      </Link>
+                    </div>
+                  </div>
+
+                  {role !== "ADMIN" ? (
+                    <div className="rounded border border-accent-red/30 bg-accent-red-tint/40 p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-medium text-accent-red">
+                          Xóa tài khoản &amp; dữ liệu cá nhân
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowDeleteBox((prev) => !prev);
+                            setDeleteError(null);
+                            setDeleteConfirmText("");
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-accent-red hover:underline cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{showDeleteBox ? "Đóng" : "Xóa"}</span>
+                        </button>
+                      </div>
+
+                      {showDeleteBox ? (
+                        <form onSubmit={handleDeleteAccount} className="space-y-2.5">
+                          <p className="text-[11px] leading-relaxed text-ink-secondary">
+                            Hành động này sẽ xóa vĩnh viễn tài khoản và dữ liệu gắn liền (không thể
+                            hoàn tác). Nhập{" "}
+                            <code className="font-mono-num rounded bg-paper-sheet px-1 py-0.5 text-accent-red">
+                              {DELETE_ACCOUNT_CONFIRM_TEXT}
+                            </code>{" "}
+                            để xác nhận:
+                          </p>
+                          <Input
+                            value={deleteConfirmText}
+                            onChange={(e) => setDeleteConfirmText(e.target.value)}
+                            placeholder={DELETE_ACCOUNT_CONFIRM_TEXT}
+                            required
+                          />
+                          {deleteError ? (
+                            <p className="text-xs font-medium text-accent-red">{deleteError}</p>
+                          ) : null}
+                          <Button
+                            type="submit"
+                            size="sm"
+                            variant="danger"
+                            disabled={deletingAccount}
+                            className="w-full"
+                          >
+                            {deletingAccount ? "Đang xóa tài khoản..." : "Xác nhận xóa vĩnh viễn"}
+                          </Button>
+                        </form>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
 
             {/* Footer */}

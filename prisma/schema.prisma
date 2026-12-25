@@ -72,6 +72,24 @@ model User {
   gradeEdits    GradeHistory[]
   uploadedFiles UploadedAsset[]
   auditLogs     AuditLog[]    @relation("ActorLogs")
+  consents      UserConsent[]
+}
+
+model UserConsent {
+  id            String    @id @default(cuid())
+  userId        String
+  policyVersion String
+  termsVersion  String
+  purpose       String    @default("CORE_SERVICE")
+  consentedAt   DateTime  @default(now())
+  withdrawnAt   DateTime?
+  ipAddress     String?
+  userAgent     String?
+  method        String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
 }
 
 model Session {

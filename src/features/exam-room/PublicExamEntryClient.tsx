@@ -41,6 +41,7 @@ export function PublicExamEntryClient() {
 
   const [guestName, setGuestName] = React.useState("");
   const [guestNote, setGuestNote] = React.useState("");
+  const [acceptedLegal, setAcceptedLegal] = React.useState(false);
   const [starting, setStarting] = React.useState(false);
   const [startError, setStartError] = React.useState<string | null>(null);
   const startingRef = React.useRef(false);
@@ -71,6 +72,10 @@ export function PublicExamEntryClient() {
   const handleStart = async (e: React.FormEvent) => {
     e.preventDefault();
     if (startingRef.current) return;
+    if (!currentUser && !acceptedLegal) {
+      setStartError("Vui lòng đồng ý với Chính sách Bảo mật và Điều khoản Sử dụng trước khi bắt đầu.");
+      return;
+    }
     startingRef.current = true;
     setStartError(null);
     setStarting(true);
@@ -80,7 +85,13 @@ export function PublicExamEntryClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          currentUser ? {} : { guestName: guestName.trim(), guestNote: guestNote.trim() || undefined }
+          currentUser
+            ? {}
+            : {
+                guestName: guestName.trim(),
+                guestNote: guestNote.trim() || undefined,
+                acceptedLegal: true,
+              }
         ),
       });
       const data = await res.json();
@@ -205,6 +216,35 @@ export function PublicExamEntryClient() {
                   onChange={(e) => setGuestNote(e.target.value)}
                   maxLength={40}
                 />
+
+                <label className="flex items-start gap-2.5 rounded border border-paper-rule bg-paper-canvas px-3 py-2.5 text-xs leading-relaxed text-ink-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedLegal}
+                    onChange={(e) => setAcceptedLegal(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-strong accent-accent-teal cursor-pointer"
+                    required
+                  />
+                  <span>
+                    Tôi đồng ý với{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-medium text-accent-teal hover:underline"
+                    >
+                      Chính sách Bảo mật
+                    </Link>{" "}
+                    và{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-medium text-accent-teal hover:underline"
+                    >
+                      Điều khoản Sử dụng
+                    </Link>{" "}
+                    để lưu họ tên và bài làm phục vụ chấm điểm.
+                  </span>
+                </label>
 
                 {startError ? (
                   <p className="text-xs font-medium text-accent-red">{startError}</p>

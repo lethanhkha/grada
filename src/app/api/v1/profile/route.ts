@@ -1,8 +1,24 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { NextResponse } from "next/server";
 import { AttemptStatus, MemberStatus, Role } from "@prisma/client";
 import { z } from "zod";
+import { DELETE_ACCOUNT_CONFIRM_TEXT } from "@/lib/legal";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/server/access/guards";
-import { jsonError, jsonOk } from "@/server/http/response";
+import { GUEST_COOKIE_NAME } from "@/server/auth/guestToken";
+import { AppError } from "@/server/http/errors";
+import { assertSameOrigin, jsonError, jsonOk } from "@/server/http/response";
+import { getUploadRootDir } from "@/server/storage/uploadStorage";
+
+const deleteProfileSchema = z.object({
+  confirmText: z
+    .string()
+    .trim()
+    .refine((val) => val === DELETE_ACCOUNT_CONFIRM_TEXT, {
+      message: `Vui lòng nhập chính xác "${DELETE_ACCOUNT_CONFIRM_TEXT}" để xác nhận xóa tài khoản.`,
+    }),
+});
 
 const updateProfileSchema = z.object({
   name: z
@@ -86,6 +102,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
+    assertSameOrigin(request);
     const principal = await requireUser();
     const body = await request.json();
     const parsed = updateProfileSchema.parse(body);
@@ -103,6 +120,88 @@ export async function PATCH(request: Request) {
     });
 
     return jsonOk({ profile: updated });
+  } catch (err) {
+    return jsonError(err);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    assertSameOrigin(request);
+    const principal = await requireUser();
+
+    if (principal.role === Role.ADMIN) {
+      throw new AppError(
+        "FORBIDDEN",
+        "Tài khoản Quản trị viên không được tự xóa trực tiếp để đảm bảo an toàn vận hành.",
+        403
+      );
+    }
+
+    const rawBody = await request.json().catch(() => ({}));
+    deleteProfileSchema.parse(rawBody);
+
+    const assets = await prisma.uploadedAsset.findMany({
+      where: { ownerId: principal.id },
+      select: { storedName: true },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.gradeHistory.deleteMany({ where: { editorId: principal.id } });
+      await tx.grade.deleteMany({ where: { graderId: principal.id } });
+      await tx.assignment.deleteMany({
+        where: {
+          OR: [
+            { class: { ownerId: principal.id } },
+            { revision: { exam: { ownerId: principal.id } } },
+          ],
+        },
+      });
+      await tx.exam.deleteMany({ where: { ownerId: principal.id } });
+      await tx.user.delete({ where: { id: principal.id } });
+    });
+
+    const uploadRoot = getUploadRootDir();
+    await Promise.all(
+      assets.map((a) =>
+        fs.unlink(path.join(uploadRoot, path.basename(a.storedName))).catch(() => {})
+      )
+    );
+
+    const response = NextResponse.json(
+      { deleted: true },
+      {
+        status: 200,
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          Pragma: "no-cache",
+        },
+      }
+    );
+
+    response.cookies.set(GUEST_COOKIE_NAME, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+    response.cookies.set("better-auth.session_token", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0,
+    });
+    response.cookies.set("__Secure-better-auth.session_token", "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: true,
+      path: "/",
+      maxAge: 0,
+    });
+
+    return response;
   } catch (err) {
     return jsonError(err);
   }

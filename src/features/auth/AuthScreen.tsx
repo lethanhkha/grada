@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { FAST_TRANSITION, PAPER_TRANSITION, TAB_SPRING } from "@/lib/motion";
+import { PRIVACY_POLICY_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { authClient, signIn, signUp } from "@/server/auth/client";
 
 function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "register" }) {
@@ -22,6 +23,7 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [acceptedLegal, setAcceptedLegal] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -47,6 +49,10 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
           setError("Mật khẩu phải có ít nhất 10 ký tự.");
           return;
         }
+        if (!acceptedLegal) {
+          setError("Vui lòng đồng ý với Điều khoản Sử dụng và Chính sách Bảo mật trước khi đăng ký.");
+          return;
+        }
         const res = await signUp.email({
           email: email.trim(),
           password,
@@ -58,6 +64,16 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
           setError(res.error.message || "Không thể đăng ký tài khoản. Vui lòng kiểm tra lại.");
           return;
         }
+        await fetch("/api/v1/consents", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            policyVersion: PRIVACY_POLICY_VERSION,
+            termsVersion: TERMS_VERSION,
+            purpose: "CORE_SERVICE",
+            method: "REGISTER_FORM",
+          }),
+        }).catch(() => {});
         router.push(nextUrl === "/" ? (role === "TEACHER" ? "/teacher" : "/student") : nextUrl);
         router.refresh();
       }
@@ -279,7 +295,36 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                     Quên mật khẩu?
                   </Link>
                 </div>
-              ) : null}
+              ) : (
+                <label className="flex items-start gap-2.5 rounded border border-paper-rule bg-paper-canvas px-3 py-2.5 text-xs leading-relaxed text-ink-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={acceptedLegal}
+                    onChange={(e) => setAcceptedLegal(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-paper-strong accent-accent-teal cursor-pointer"
+                    required
+                  />
+                  <span>
+                    Tôi đã đọc, hiểu và đồng ý với{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      className="font-medium text-accent-teal hover:underline"
+                    >
+                      Điều khoản Sử dụng
+                    </Link>{" "}
+                    và{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      className="font-medium text-accent-teal hover:underline"
+                    >
+                      Chính sách Bảo mật Dữ liệu Cá nhân
+                    </Link>{" "}
+                    của Grada.
+                  </span>
+                </label>
+              )}
 
               <AnimatePresence>
                 {error ? (
@@ -305,6 +350,19 @@ function AuthFormInner({ initialMode = "login" }: { initialMode?: "login" | "reg
                   : "Tạo tài khoản"}
               </Button>
             </form>
+
+            <div className="mt-5 border-t border-paper-rule pt-4 text-center text-[11px] leading-relaxed text-ink-muted">
+              <p>Hệ thống phục vụ mục đích học tập &amp; kiểm tra trực tuyến.</p>
+              <p className="mt-1 space-x-2">
+                <Link href="/privacy" className="text-ink-secondary hover:text-accent-teal hover:underline">
+                  Chính sách Bảo mật
+                </Link>
+                <span>·</span>
+                <Link href="/terms" className="text-ink-secondary hover:text-accent-teal hover:underline">
+                  Điều khoản Sử dụng
+                </Link>
+              </p>
+            </div>
           </div>
         </m.section>
       </div>
