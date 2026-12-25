@@ -10,7 +10,8 @@ const allowedSignupRoles = new Set(["STUDENT", "TEACHER"]);
 
 export function getAuthSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET;
-  if (process.env.NODE_ENV === "production") {
+  const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+  if (process.env.NODE_ENV === "production" && !isBuildPhase) {
     if (!secret || secret.length < 32) {
       throw new Error("BETTER_AUTH_SECRET phải được cấu hình (tối thiểu 32 ký tự) ở môi trường production.");
     }
