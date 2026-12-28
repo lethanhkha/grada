@@ -45,6 +45,12 @@ jobs:
           NODE_ENV: test
         run: npm test
 
+      - name: Security Audit
+        # Các cảnh báo còn lại (prisma 6, next 15, zod 3, vitest 3) đều bị chặn bởi major version
+        # nên chỉ ghi nhận, không làm fail CI cho đến khi có kế hoạch nâng cấp major.
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Build
         run: npm run build
 
