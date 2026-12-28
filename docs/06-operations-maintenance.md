@@ -15,14 +15,15 @@
 ---
 
 ## 2. Luồng CI/CD Tự động (`.github/workflows/ci-cd.yml`)
-Mỗi khi `git push origin main`:
-1. **Job `ci`:** Chạy `npm ci` → `npx prisma generate` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run build`.
-2. **Job `deploy`:**
-   - Đóng gói source sạch (`deploy_grada-web.tar.gz`, giữ nguyên `.env` trên VPS).
+Mỗi khi `git push origin main` (hoặc `workflow_dispatch`):
+1. **Job `ci`:** Chạy `npm ci` → `npx prisma generate` → `npm run typecheck` → `npm run lint` → `npm test` → `npm run build` (kèm kiểm tra `npm audit --omit=dev --audit-level=high` cảnh báo định kỳ).
+2. **Job `build-and-push`:** Build Docker image (`Dockerfile` multi-stage) và đẩy lên **GitHub Container Registry (GHCR)**: `ghcr.io/<owner>/grada:latest` và `:<github.sha>` (có Docker Buildx cache qua GitHub Actions).
+3. **Job `deploy` (Zero-Downtime):**
+   - Đăng nhập GHCR tạm thời trên VPS (tự `docker logout` khi kết thúc qua `trap`).
    - Tự động sao lưu `grada_db` trước khi deploy vào `/opt/backups/grada_db_pre_deploy_*.sql.gz` (giữ 5 bản gần nhất).
-   - Chạy `docker compose build grada-web && docker compose up -d grada-web`.
-   - Đồng bộ schema Prisma bằng cache `/opt/apps/grada-prisma`.
-   - Kiểm tra `https://grada.lethanhkha.id.vn/api/v1/health` trả về `200 OK`.
+   - `docker compose pull grada-web` (không build trên VPS 1 GB RAM).
+   - Đồng bộ schema Prisma (`db push --schema=/app/prisma/schema.prisma --skip-generate`) qua cache `/opt/apps/grada-prisma`.
+   - Triển khai **zero-downtime** bằng `docker-rollout` và tự động kiểm tra sức khỏe `https://grada.lethanhkha.id.vn/api/v1/health`.
 
 **4 GitHub Secrets đang dùng:** `VPS_HOST`, `VPS_USER`, `VPS_PORT`, `VPS_SSH_KEY`.
 
@@ -42,12 +43,19 @@ curl.exe -s https://grada.lethanhkha.id.vn/api/v1/health
 
 ---
 
-## 4. Sao lưu & Khôi phục (`grada_db` & `apps_grada_uploads`)
+## 4. Sao lưu, Khôi phục & Diễn tập (`grada_db` & `apps_grada_uploads`)
 ```bash
 # Sao lưu thủ công grada_db
 docker exec infra-postgres pg_dump -U postgres --no-owner --no-privileges grada_db | gzip > "/opt/backups/grada_db_$(date +%Y%m%d_%H%M%S).sql.gz"
 
-# Khôi phục từ bản dump
+# Diễn tập khôi phục an toàn vào DB tạm `grada_db_restore_test` (KHÔNG đụng vào grada_db)
+# đồng thời sao lưu volume ảnh `apps_grada_uploads` (giữ 5 bản gần nhất)
+bash scripts/verify-backup-restore.sh --backup-uploads
+
+# Hoặc diễn tập với một file dump cụ thể
+bash scripts/verify-backup-restore.sh /opt/backups/grada_db_<timestamp>.sql.gz
+
+# Khôi phục thực tế khi gặp sự cố (CHỈ chạy khi đã xác nhận bản dump)
 gunzip -c /opt/backups/grada_db_<timestamp>.sql.gz | docker exec -i infra-postgres psql -U postgres -d grada_db
 ```
 
