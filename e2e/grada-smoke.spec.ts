@@ -58,3 +58,94 @@ test.describe("Grada — Visual QA & Security Smoke trên Production Build", () 
     }
   });
 });
+
+const PUBLIC_PAGES = [
+  {
+    path: "/",
+    heading: "Không gian thi cử & chấm bài chuẩn mực như trang giấy thật.",
+  },
+  {
+    path: "/privacy",
+    heading: "Chính sách Bảo mật & Xử lý Dữ liệu Cá nhân",
+  },
+  {
+    path: "/terms",
+    heading: "Điều khoản Sử dụng Dịch vụ",
+  },
+] as const;
+
+test.describe("Grada — Trang công khai & chuyển giao diện Sáng/Tối", () => {
+  for (const { path, heading } of PUBLIC_PAGES) {
+    test(`trang ${path} trả 200, đủ nội dung, không lỗi console và không tràn ngang`, async ({
+      page,
+    }) => {
+      const consoleErrors: string[] = [];
+      page.on("console", (msg) => {
+        if (msg.type() === "error") consoleErrors.push(msg.text());
+      });
+
+      const res = await page.goto(path);
+      expect(res?.status()).toBe(200);
+
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+
+      const hasHorizontalOverflow = await page.evaluate(() => {
+        return document.documentElement.scrollWidth > window.innerWidth;
+      });
+      expect(hasHorizontalOverflow).toBe(false);
+
+      expect(consoleErrors).toEqual([]);
+    });
+  }
+
+  test("bật/tắt giao diện Sáng ↔ Tối cập nhật class html và nền Warm Night Paper", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.waitForLoadState("networkidle");
+
+    const toggle = page.locator('button[aria-label^="Giao diện:"]');
+    await expect(toggle).toHaveCount(1);
+    await expect(toggle).toHaveAttribute(
+      "aria-label",
+      "Giao diện: Theo thiết bị (bấm để đổi sang Sáng)"
+    );
+
+    const readThemeState = () =>
+      page.evaluate(() => ({
+        isDark: document.documentElement.classList.contains("dark"),
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+        stored: window.localStorage.getItem("grada-theme"),
+      }));
+
+    // system -> light
+    await toggle.click();
+    await expect(toggle).toHaveAttribute(
+      "aria-label",
+      "Giao diện: Sáng (bấm để đổi sang Tối)"
+    );
+    await expect.poll(async () => (await readThemeState()).stored).toBe("light");
+    expect((await readThemeState()).isDark).toBe(false);
+    expect((await readThemeState()).bodyBg).toBe("rgb(250, 247, 242)");
+
+    // light -> dark
+    await toggle.click();
+    await expect(toggle).toHaveAttribute(
+      "aria-label",
+      "Giao diện: Tối (bấm để đổi theo Thiết bị)"
+    );
+    await expect.poll(async () => (await readThemeState()).stored).toBe("dark");
+    await expect.poll(async () => (await readThemeState()).isDark).toBe(true);
+    expect((await readThemeState()).bodyBg).toBe("rgb(22, 21, 19)");
+
+    // dark -> system (mặc định prefers-color-scheme: light)
+    await toggle.click();
+    await expect(toggle).toHaveAttribute(
+      "aria-label",
+      "Giao diện: Theo thiết bị (bấm để đổi sang Sáng)"
+    );
+    await expect.poll(async () => (await readThemeState()).stored).toBe("system");
+    await expect.poll(async () => (await readThemeState()).isDark).toBe(false);
+    expect((await readThemeState()).bodyBg).toBe("rgb(250, 247, 242)");
+  });
+});
